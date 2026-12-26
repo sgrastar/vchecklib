@@ -3711,7 +3711,8 @@ public func reportSchemaVersion() -> UInt32  {
 }
 /**
  * The request of a stored transaction as a URL that starts with `endpoint`.
- * With a request URI in the transaction, the URL only points there.
+ * With a request URI in the transaction, the URL only points there, and
+ * says which formats are taken if the wallet may fetch it with POST.
  */
 public func requestUrl(transaction: String, endpoint: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeFfiError_lift) {
@@ -3753,7 +3754,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_vchecklib_ffi_checksum_func_report_schema_version() != 47275) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_vchecklib_ffi_checksum_func_request_url() != 30243) {
+    if (uniffi_vchecklib_ffi_checksum_func_request_url() != 55106) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_vchecklib_ffi_checksum_method_ffiverifier_inspect() != 25961) {
