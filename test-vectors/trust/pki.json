@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "packId": "example-pki",
+  "version": 1,
+  "issuedAt": "2026-12-01T00:00:00Z",
+  "profiles": [
+    {
+      "id": "student.sd-jwt",
+      "attributes": {
+        "studentEligibility": {
+          "claim": "student_eligibility",
+          "equals": true
+        },
+        "validUntil": {
+          "claim": "enrolled_until"
+        }
+      }
+    }
+  ],
+  "issuers": [
+    {
+      "id": "pki-university",
+      "credentialIssuer": "https://issuer.example.edu",
+      "displayName": "Example University (PKI)",
+      "certificates": [
+        "MIIB4jCCAYigAwIBAgIUNPoP1IENzn29GlzVu0vgJi2EwJEwCgYIKoZIzj0EAwIwTzELMAkGA1UEBhMCSlAxHzAdBgNVBAoMFkV4YW1wbGUgVHJ1c3QgU2VydmljZXMxHzAdBgNVBAMMFkV4YW1wbGUgVGVzdCBSb290IENBIDIwHhcNMjYxMjI1MTkwOTU5WhcNMzYxMjIyMTkwOTU5WjBPMQswCQYDVQQGEwJKUDEfMB0GA1UECgwWRXhhbXBsZSBUcnVzdCBTZXJ2aWNlczEfMB0GA1UEAwwWRXhhbXBsZSBUZXN0IFJvb3QgQ0EgMjBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABKIYNRMuCQrN9eBwO9KEyB21K1QYyFAa2sarNCQe0uNZgfNKXxbsSmgMi9qer4HcQapIVw6NGVxDFVjpLpt8nEijQjBAMB0GA1UdDgQWBBSVRhKuGRHf+pjy2TdxWCkosIsPDDAPBgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBBjAKBggqhkjOPQQDAgNIADBFAiBANq5lscdKc0ZYP29tdAR0bFTggLrCe3tHIMem92FKsQIhAINdD+86M9DN9fDC1ZpHNF0HuSBWtcezN4GcW2xnVrEi"
+      ],
+      "credentials": [
+        {
+          "format": "dc+sd-jwt",
+          "type": "https://credentials.example.edu/student_id",
+          "profile": "student.sd-jwt"
+        }
+      ]
+    }
+  ]
+}

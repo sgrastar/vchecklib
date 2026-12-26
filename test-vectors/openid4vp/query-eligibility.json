@@ -1,0 +1,89 @@
+{
+  "credentials": [
+    {
+      "id": "student_0",
+      "format": "dc+sd-jwt",
+      "meta": {
+        "vct_values": [
+          "https://credentials.example.edu/student_id",
+          "https://credentials.example.edu/enrollment"
+        ]
+      },
+      "claims": [
+        {
+          "id": "studentEligibility",
+          "path": [
+            "student_eligibility"
+          ],
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "validUntil",
+          "path": [
+            "enrolled_until"
+          ]
+        }
+      ],
+      "claim_sets": [
+        [
+          "studentEligibility"
+        ],
+        [
+          "studentEligibility",
+          "validUntil"
+        ]
+      ]
+    },
+    {
+      "id": "student_1",
+      "format": "mso_mdoc",
+      "meta": {
+        "doctype_value": "edu.example.student_id.1"
+      },
+      "claims": [
+        {
+          "id": "studentEligibility",
+          "path": [
+            "edu.example.student_id.1",
+            "student_eligibility"
+          ],
+          "values": [
+            true
+          ],
+          "intent_to_retain": false
+        },
+        {
+          "id": "validUntil",
+          "path": [
+            "edu.example.student_id.1",
+            "valid_until"
+          ],
+          "intent_to_retain": false
+        }
+      ],
+      "claim_sets": [
+        [
+          "studentEligibility"
+        ],
+        [
+          "studentEligibility",
+          "validUntil"
+        ]
+      ]
+    }
+  ],
+  "credential_sets": [
+    {
+      "options": [
+        [
+          "student_0"
+        ],
+        [
+          "student_1"
+        ]
+      ]
+    }
+  ]
+}

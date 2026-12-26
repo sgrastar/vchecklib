@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "clientId": "redirect_uri:https://verifier.example.org/response",
+  "responseUri": "https://verifier.example.org/response",
+  "nonce": "n-0S6_WzA2Mj-openid4vp-1",
+  "state": "state-7f3a9c2e4b1d8a60",
+  "dcqlQuery": {
+    "credentials": [
+      {
+        "id": "staff",
+        "format": "dc+sd-jwt",
+        "meta": {
+          "vct_values": [
+            "https://credentials.example.edu/staff_id"
+          ]
+        }
+      }
+    ]
+  },
+  "createdAt": 1798243140,
+  "expiresAt": 1798243440,
+  "used": false
+}

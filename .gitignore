@@ -1,0 +1,8 @@
+/target
+/packages/swift/VCheckLibFFI.xcframework
+/packages/swift/.build
+/packages/swift/.swiftpm
+/build
+.DS_Store
+# Planning material and Japanese working documents: not published.
+/private

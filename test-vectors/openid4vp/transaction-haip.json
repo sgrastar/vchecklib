@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "clientId": "x509_hash:7KVz4NFu_GU_P6fBqfKvmxTnv166SsOyeFFzOsNTRFM",
+  "responseUri": "https://verifier.example.org/response",
+  "nonce": "n-0S6_WzA2Mj-openid4vp-1",
+  "state": "state-7f3a9c2e4b1d8a60",
+  "dcqlQuery": {
+    "credentials": [
+      {
+        "id": "student_0",
+        "format": "dc+sd-jwt",
+        "meta": {
+          "vct_values": [
+            "https://credentials.example.edu/student_id",
+            "https://credentials.example.edu/enrollment"
+          ]
+        },
+        "claims": [
+          {
+            "id": "studentEligibility",
+            "path": [
+              "student_eligibility"
+            ],
+            "values": [
+              true
+            ]
+          },
+          {
+            "id": "validUntil",
+            "path": [
+              "enrolled_until"
+            ]
+          }
+        ],
+        "claim_sets": [
+          [
+            "studentEligibility"
+          ],
+          [
+            "studentEligibility",
+            "validUntil"
+          ]
+        ]
+      },
+      {
+        "id": "student_1",
+        "format": "mso_mdoc",
+        "meta": {
+          "doctype_value": "edu.example.student_id.1"
+        },
+        "claims": [
+          {
+            "id": "studentEligibility",
+            "path": [
+              "edu.example.student_id.1",
+              "student_eligibility"
+            ],
+            "values": [
+              true
+            ],
+            "intent_to_retain": false
+          },
+          {
+            "id": "validUntil",
+            "path": [
+              "edu.example.student_id.1",
+              "valid_until"
+            ],
+            "intent_to_retain": false
+          }
+        ],
+        "claim_sets": [
+          [
+            "studentEligibility"
+          ],
+          [
+            "studentEligibility",
+            "validUntil"
+          ]
+        ]
+      }
+    ],
+    "credential_sets": [
+      {
+        "options": [
+          [
+            "student_0"
+          ],
+          [
+            "student_1"
+          ]
+        ]
+      }
+    ]
+  },
+  "createdAt": 1798243140,
+  "expiresAt": 1798243440,
+  "used": false,
+  "requestUri": "https://verifier.example.org/request/1",
+  "requestUriMethod": "get",
+  "responseEncryptionKey": {
+    "kid": "CW2unYC7ZYbdXvahxkStIMNS0gDC2nRa6WAQOD4jZ4Y",
+    "d": "hbStdBDe8GGr-G8_DyIP04xqF8j0gFOxLh9MY5R1IAA",
+    "x": "k8l6ZuSNdrcet2kAPh0b3buxs7UuhE3ezaoJUQxeiwE",
+    "y": "rw7ZNoY3jRRgnIVriNFzdYwrbvZ8KcBW03TLXCe4avM"
+  }
+}

@@ -1,0 +1,1 @@
+openid4vp://?client_id=x509_hash%3Aabc&request_uri=https%3A%2F%2Fverifier.example.org%2Frequest%2F1

@@ -1,0 +1,72 @@
+[package]
+name = "vchecklib"
+description = "Verifier-only SDK for digital credentials: SD-JWT VC, ISO mdoc and W3C Verifiable Credentials, implemented from the standards with minimal dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["verifiable-credentials", "sd-jwt", "mdoc", "verifier"]
+categories = ["authentication", "cryptography"]
+
+[features]
+default = ["crypto-default", "sd-jwt", "mdoc", "jwt-vc", "status"]
+# Signature verification and hashing through `ring`. Without it, supply your
+# own `CryptoProvider` to the builder.
+crypto-default = ["dep:vchecklib-crypto"]
+# IETF SD-JWT VC (dc+sd-jwt)
+sd-jwt = ["vchecklib-core/sd-jwt"]
+# ISO/IEC 18013-5 mdoc
+mdoc = ["vchecklib-core/mdoc", "x509"]
+# X.509 certificates in `x5c` / `x5chain`, and trust anchors for them
+x509 = ["vchecklib-core/x509"]
+# W3C VC 1.1 JWT encoding and W3C VC 2.0 secured with JOSE
+jwt-vc = ["vchecklib-core/jwt-vc"]
+# Credential status lists for `verify` (Token Status List, Bitstring Status List)
+status = ["vchecklib-core/status"]
+# W3C Data Integrity (eddsa-jcs-2022)
+w3c-di = ["vchecklib-core/w3c-di"]
+# Every format this release implements and tests.
+all-formats = ["sd-jwt", "mdoc", "jwt-vc", "w3c-di"]
+
+[dependencies]
+vchecklib-core = { workspace = true }
+vchecklib-crypto = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json = { version = "1", default-features = false, features = ["std"] }
+# The wallet side of an encrypted response, written against ring directly so
+# that the test does not encrypt with the code it tests.
+ring = { version = "0.17", default-features = false, features = ["alloc"] }
+
+[[test]]
+name = "fixtures"
+required-features = ["crypto-default", "all-formats", "status"]
+
+[[test]]
+name = "spec_vectors"
+required-features = ["crypto-default", "all-formats"]
+
+[[test]]
+name = "quickstart"
+required-features = ["crypto-default", "sd-jwt", "mdoc"]
+
+[[example]]
+name = "inspect"
+required-features = ["crypto-default"]
+
+# A relay for testing against a real wallet: docs/guides/wallet-testing.md
+[[example]]
+name = "relay_server"
+required-features = ["crypto-default", "sd-jwt", "mdoc", "status"]
+
+[[test]]
+name = "openid4vp_haip"
+required-features = ["crypto-default", "all-formats", "status"]
+
+[[test]]
+name = "relay_server"
+required-features = ["crypto-default", "all-formats", "status"]
+
+[lints.rust]
+unsafe_code = "forbid"

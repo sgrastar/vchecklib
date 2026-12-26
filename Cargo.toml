@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/vchecklib-core",
+    "crates/vchecklib-crypto",
+    "crates/vchecklib",
+    "crates/vchecklib-cli",
+    "crates/vchecklib-ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/sgrastar/vchecklib"
+
+[workspace.dependencies]
+vchecklib-core = { path = "crates/vchecklib-core", version = "0.1.0", default-features = false }
+vchecklib-crypto = { path = "crates/vchecklib-crypto", version = "0.1.0" }
+vchecklib = { path = "crates/vchecklib", version = "0.1.0" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = "symbols"

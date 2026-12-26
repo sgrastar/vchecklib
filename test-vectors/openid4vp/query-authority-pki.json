@@ -1,0 +1,47 @@
+{
+  "credentials": [
+    {
+      "id": "student_0",
+      "format": "dc+sd-jwt",
+      "meta": {
+        "vct_values": [
+          "https://credentials.example.edu/student_id"
+        ]
+      },
+      "claims": [
+        {
+          "id": "studentEligibility",
+          "path": [
+            "student_eligibility"
+          ],
+          "values": [
+            true
+          ]
+        },
+        {
+          "id": "validUntil",
+          "path": [
+            "enrolled_until"
+          ]
+        }
+      ],
+      "claim_sets": [
+        [
+          "studentEligibility"
+        ],
+        [
+          "studentEligibility",
+          "validUntil"
+        ]
+      ],
+      "trusted_authorities": [
+        {
+          "type": "aki",
+          "values": [
+            "lUYSrhkR3_qY8tk3cVgpKLCLDww"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://credentials.example.edu/contexts/student/v2"
+  ],
+  "id": "urn:uuid:3f0c1c2e-6d9a-4a55-9d0e-3b6c1a7f0002",
+  "type": [
+    "VerifiableCredential",
+    "StudentIdCredential"
+  ],
+  "issuer": {
+    "id": "did:key:z6MkmG2qZ75nQWtRw2LACAq8gjfJzeT2QtZQLoSVGTX4rbMm",
+    "name": "Example University"
+  },
+  "validFrom": "2026-04-01T00:00:00Z",
+  "validUntil": "2027-03-31T23:59:59Z",
+  "credentialSubject": {
+    "id": "did:jwk:eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkxmT3RoX1c5ZVlrd2Rmel9rU3pnWGdKcWVPRzVXdXh2WE9FbnlYNlhCcVEiLCJ5IjoiNVFHVE1jOGxpZUJ6dko0U0tBV09ndVE2R3RSVE5TZ3ViQVpTaVdPNlVtNCJ9",
+    "institution": "Example University",
+    "studentEligibility": true,
+    "fullName": "山田 花子",
+    "enrollmentNumber": 9007199254740993
+  },
+  "proof": {
+    "type": "DataIntegrityProof",
+    "cryptosuite": "eddsa-jcs-2022",
+    "created": "2026-04-01T00:00:00Z",
+    "verificationMethod": "did:key:z6MkmG2qZ75nQWtRw2LACAq8gjfJzeT2QtZQLoSVGTX4rbMm#z6MkmG2qZ75nQWtRw2LACAq8gjfJzeT2QtZQLoSVGTX4rbMm",
+    "proofPurpose": "assertionMethod",
+    "@context": [
+      "https://www.w3.org/ns/credentials/v2",
+      "https://credentials.example.edu/contexts/student/v2"
+    ],
+    "proofValue": "z4hUnj2LS4cLSHTtjFYSvPEuUn2FCs313wcV2oEYUckJmrbvnUBQuCYvE4xAVVAT23dUfAce7RvbHVWpSetfDESMy"
+  }
+}

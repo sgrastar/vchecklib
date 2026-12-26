@@ -1,0 +1,11 @@
+{
+  "keys": [
+    {
+      "kty": "EC",
+      "crv": "P-256",
+      "x": "dmzhFvXp47tQPgON_-ROK_CZl0QoHTlbO_PC25QbZWs",
+      "y": "PkLnakdcl1OygeqHoa_0LAcK3eZQhGA3u7r-7qoCVnI",
+      "kid": "issuer-key-1"
+    }
+  ]
+}

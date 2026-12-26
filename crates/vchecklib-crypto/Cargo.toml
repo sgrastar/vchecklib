@@ -1,0 +1,17 @@
+[package]
+name = "vchecklib-crypto"
+description = "Default CryptoProvider backend for vchecklib (signature verification and hashing via ring)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+vchecklib-core = { workspace = true }
+ring = { version = "0.17", default-features = false, features = ["alloc"] }
+# Static ECDH on P-256 for decrypting OpenID4VP responses. ring only offers
+# ephemeral keys that cannot be stored between the request and the response.
+p256 = { version = "0.13", default-features = false, features = ["arithmetic"] }
+
+[lints.rust]
+unsafe_code = "forbid"

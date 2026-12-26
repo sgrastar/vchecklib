@@ -1,0 +1,18 @@
+[package]
+name = "vchecklib-cli"
+description = "Command line verifier for digital credentials, built on the vchecklib SDK."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "vchecklib"
+path = "src/main.rs"
+
+[dependencies]
+vchecklib = { workspace = true, features = ["all-formats"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[lints.rust]
+unsafe_code = "forbid"

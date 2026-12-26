@@ -1,0 +1,29 @@
+[package]
+name = "vchecklib-ffi"
+description = "UniFFI surface of vchecklib for the Swift and Kotlin SDKs. Not a public Rust API."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "vchecklib_ffi"
+crate-type = ["staticlib", "cdylib", "lib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+# Only for generating bindings on a developer or CI machine; never shipped.
+bindgen = ["uniffi/cli"]
+
+[dependencies]
+vchecklib = { workspace = true, features = ["all-formats"] }
+# `macro-scaffolding` only; the default `cargo-metadata` feature is build tooling.
+uniffi = { version = "0.33", default-features = false, features = ["macro-scaffolding"] }
+
+[dev-dependencies]
+serde_json = { version = "1", default-features = false, features = ["std"] }

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "packId": "local",
+  "version": 1,
+  "issuedAt": "2026-06-01T00:00:00Z",
+  "profiles": [
+    {
+      "id": "student.sd-jwt",
+      "attributes": {
+        "studentEligibility": {
+          "claim": "student_eligibility",
+          "equals": true
+        },
+        "institution": {
+          "claim": "institution"
+        },
+        "fullName": {
+          "claim": "full_name"
+        },
+        "studentNumber": {
+          "claim": "student_number"
+        },
+        "validUntil": {
+          "claim": "enrolled_until"
+        }
+      }
+    },
+    {
+      "id": "student.mdoc",
+      "attributes": {
+        "studentEligibility": {
+          "claim": "edu.example.student_id.1/student_eligibility",
+          "equals": true
+        },
+        "institution": {
+          "claim": "edu.example.student_id.1/institution"
+        },
+        "fullName": {
+          "claim": "edu.example.student_id.1/full_name"
+        },
+        "portrait": {
+          "claim": "edu.example.student_id.1/portrait"
+        },
+        "validUntil": {
+          "claim": "edu.example.student_id.1/valid_until"
+        }
+      }
+    },
+    {
+      "id": "student.w3c",
+      "attributes": {
+        "studentEligibility": {
+          "claim": "credentialSubject.studentEligibility",
+          "oneOf": [
+            true,
+            "enrolled"
+          ]
+        },
+        "institution": {
+          "claim": "credentialSubject.institution"
+        },
+        "fullName": {
+          "claim": "credentialSubject.fullName"
+        }
+      }
+    }
+  ],
+  "issuers": [
+    {
+      "id": "other-college",
+      "credentialIssuer": "https://other.example.edu",
+      "displayName": "Other College",
+      "keys": [
+        {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "BGbvw2_7N2tvkET-uWjmQH12rzlssC45KGuQaHi2tiA",
+          "y": "hOimRqdydn2glnfGDxRiKTezH2VYtZPhzJ40pVKl5cY"
+        }
+      ],
+      "credentials": [
+        {
+          "format": "dc+sd-jwt",
+          "type": "https://credentials.example.edu/student_id",
+          "profile": "student.sd-jwt"
+        }
+      ]
+    }
+  ]
+}

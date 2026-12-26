@@ -1,0 +1,9 @@
+# Passed to uniffi-bindgen with --config by the scripts in /scripts.
+[crates.vchecklib_ffi.bindings.swift]
+module_name = "VCheckLibBindings"
+ffi_module_name = "VCheckLibFFI"
+ffi_module_filename = "VCheckLibFFI"
+
+[crates.vchecklib_ffi.bindings.kotlin]
+package_name = "io.vchecklib.ffi"
+cdylib_name = "vchecklib_ffi"

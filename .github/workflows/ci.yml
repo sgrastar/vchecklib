@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTDOCFLAGS: -D warnings
+
+jobs:
+  rust:
+    name: Rust (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy,rustfmt
+          rustup default stable
+      - name: Format, lint, feature matrix, tests, docs, dependency policy
+        run: scripts/check.sh
+
+  swift:
+    name: Swift package and Apple targets
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust with Apple targets
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+      - name: Build the XCFramework (iOS, simulator, macOS)
+        run: scripts/build-xcframework.sh
+      - name: Generated Swift sources are committed and current
+        run: git diff --exit-code -- packages/swift/Sources
+      - name: Swift tests (same manifest as Rust)
+        working-directory: packages/swift
+        run: swift test
+      - name: Build for iOS Simulator
+        working-directory: packages/swift
+        run: xcodebuild -scheme VCheckLib -destination 'generic/platform=iOS Simulator' build
+      - name: Kotlin bindings compile and run against the shared fixtures
+        run: |
+          brew install kotlin
+          mkdir -p build/kotlin-tools
+          curl -fsSL -o build/kotlin-tools/jna.jar https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar
+          echo "b3a9408e7c51e08ef0e3bfcc08f443f6ec0f6191ba8cd7c18d53d2b22e5bdbc0  build/kotlin-tools/jna.jar" | shasum -a 256 -c -
+          scripts/check-kotlin.sh

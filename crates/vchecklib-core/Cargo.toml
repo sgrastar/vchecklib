@@ -1,0 +1,36 @@
+[package]
+name = "vchecklib-core"
+description = "I/O-free verification core of vchecklib: parsing, signature-input construction and typed reports."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["sd-jwt", "jwt-vc", "mdoc", "status"]
+# Credential status lists (IETF Token Status List, W3C Bitstring Status List)
+status = ["dep:miniz_oxide"]
+# Formats
+# SD-JWT VC (dc+sd-jwt)
+sd-jwt = []
+# W3C VC 1.1 JWT encoding and VC 2.0 secured with JOSE (vc+jwt / vp+jwt)
+jwt-vc = []
+# W3C Data Integrity, cryptosuite eddsa-jcs-2022 only
+w3c-di = []
+# ISO 18013-5 mdoc
+mdoc = ["dep:minicbor", "x509"]
+# X.509: x5c / x5chain key extraction and path validation against trust anchors
+x509 = ["dep:x509-cert"]
+
+[dependencies]
+serde = { version = "1", default-features = false, features = ["std"] }
+# float_roundtrip: numbers must parse to the nearest double, or JCS canonical forms would differ.
+serde_json = { version = "1", default-features = false, features = ["std", "float_roundtrip"] }
+base64 = { version = "0.23", default-features = false, features = ["std"] }
+minicbor = { version = "2", default-features = false, optional = true }
+x509-cert = { version = "0.3", default-features = false, optional = true }
+# DEFLATE decompression of status lists, with an output limit.
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"], optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
