@@ -74,8 +74,11 @@ to the graph is always visible in review.
 - The graphs do not depend on the machine that generates them. The Rust SDK
   and the CLI are resolved for every target, so their SBOMs are the union
   over all platforms (they include, for example, Windows-only crates). The
-  FFI library is resolved for the four targets of the XCFramework. The
-  dependency report uses the same graphs.
+  FFI library is resolved for the four targets of the XCFramework: the
+  crates linked for those targets, and the crates that only run at compile
+  time (build scripts, proc macros) and are linked on no platform. What a
+  build script would pull in on a host other than macOS is not listed; the
+  XCFramework is built on macOS. The dependency report uses the same graphs.
 - Each component has its package URL and license expression. Components from
   crates.io also have the SHA-256 of their archive; the workspace's own
   crates have none.

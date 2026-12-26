@@ -68,7 +68,26 @@ def cargo(*args):
 
 
 def graph(package, features):
-    """Unique (name, version) pairs of the normal-dependency graph, host and target."""
+    """Unique (name, version) pairs of the shipped graph: what is linked, and
+    what runs at compile time (build scripts, proc macros and their crates).
+
+    The result must not depend on the machine that runs this. A graph for
+    every target does not. One for named targets would: `cargo tree` resolves
+    compile-time crates for the host, so a Linux host adds `linux-raw-sys`
+    (below a build dependency) where macOS, the only host that can build the
+    XCFramework, does not. For such a graph the linked crates are those of
+    the named targets, and the compile-time crates are those that are linked
+    on no platform at all. A crate that a build script uses on some other
+    host and that is also linked on some other platform is not listed."""
+    if "all" in features:
+        return tree(package, features)
+    anywhere = [*features[:features.index("--target")], *ALL_TARGETS]
+    linked = set(parse_runtime(package, features))
+    compile_time = set(tree(package, anywhere)) - set(parse_runtime(package, anywhere))
+    return sorted(linked | compile_time)
+
+
+def tree(package, features):
     out = cargo("tree", "--locked", "-p", package, *features, "-e", "normal,build", "--prefix", "none",
                 "--format", "{p}")
     found = set()
