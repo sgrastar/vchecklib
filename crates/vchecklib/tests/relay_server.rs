@@ -15,7 +15,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use vchecklib::{FixedClock, Policy, RequestSigner, Transaction, Verifier};
-use wallet::{encrypt, fixture, presentation, text, unb64};
+use wallet::{answer_request, encrypt, fixture, presentation, presentation_of, request_claims, text, unb64};
 
 const NOW: i64 = 1_798_243_200;
 const ORIGIN: &str = "https://verifier.example.org";
@@ -39,6 +39,10 @@ impl Drop for Scratch {
 }
 
 fn relay(dump: &Path, signed: bool, request_uri_post: bool) -> App {
+    relay_fetching(dump, signed, request_uri_post, None)
+}
+
+fn relay_fetching(dump: &Path, signed: bool, request_uri_post: bool, fetch: Option<app::Fetch>) -> App {
     let keys = vchecklib::KnownKey::from_jwk_or_set_json(&text("keys/pack-signer-jwk.json")).unwrap();
     let trust = vchecklib::load_trust_pack(&fixture("trust/students.pack.jwt"), &keys, None).unwrap();
     let mut builder = Verifier::builder().fixed_time(NOW).trust_store(trust);
@@ -59,7 +63,7 @@ fn relay(dump: &Path, signed: bool, request_uri_post: bool) -> App {
         lifetime_secs: None,
         clock_skew_secs: 60,
         dump: Some(dump.to_path_buf()),
-        fetch: None,
+        fetch,
         qr: |_| None,
     };
     App::new(builder.build().unwrap(), Policy::student_eligibility(), Arc::new(FixedClock(NOW)), config)
@@ -172,9 +176,61 @@ fn request_fetched_with_post() {
     let mut app = relay(&scratch.0, true, true);
     let (page, id) = start(&mut app, &scratch.0);
     assert!(body(&send(&mut app, "GET", &page, "")).contains("request_uri_method=post"));
-    let object = body(&send(&mut app, "POST", &format!("/request/{id}"), "wallet_nonce=qPmxiNFCR3QTm19POc8u"));
-    let claims: Value = serde_json::from_slice(&unb64(object.split('.').nth(1).unwrap())).unwrap();
+    let object = send(&mut app, "POST", &format!("/request/{id}"), "wallet_nonce=qPmxiNFCR3QTm19POc8u");
+    assert_eq!((object.status, object.content_type), (200, "application/oauth-authz-req+jwt"));
+    let claims = request_claims(&body(&object));
     assert_eq!(claims["wallet_nonce"], "qPmxiNFCR3QTm19POc8u");
+    // GET is still answered, without a wallet nonce.
+    let fetched = body(&send(&mut app, "GET", &format!("/request/{id}"), ""));
+    let plain: Value = serde_json::from_slice(&unb64(fetched.split('.').nth(1).unwrap())).unwrap();
+    assert!(plain.get("wallet_nonce").is_none());
+    assert_eq!(send(&mut app, "POST", &format!("/request/{id}"), "wallet_nonce=%zz").status, 400);
+
+    // The wallet answers from the request object alone, at the address it names.
+    let response_uri = claims["response_uri"].as_str().unwrap();
+    assert_eq!(response_uri, format!("{ORIGIN}/response/{id}"));
+    let posted = answer_request("openid4vp/response-sdjwt.txt", &claims, NOW);
+    assert_eq!(send(&mut app, "POST", response_uri.strip_prefix(ORIGIN).unwrap(), &posted).status, 200);
+    let result = body(&send(&mut app, "GET", &page, ""));
+    assert!(result.contains("accepted (RESPONSE_SATISFIES_REQUEST)"), "{result}");
+    assert_eq!(send(&mut app, "POST", &format!("/request/{id}"), "wallet_nonce=again").status, 400);
+}
+
+/// What `--fetch-status` does, with the fixture in place of the network.
+fn status_list(url: &str) -> Option<Vec<u8>> {
+    (url == "https://issuer.example.edu/statuslists/1").then(|| fixture("status/list-1.jwt"))
+}
+
+fn answer_with(response: &str, transaction: &Transaction) -> String {
+    let presented = presentation_of(response, transaction, NOW);
+    encrypt(transaction, &json!({"vp_token": {"student_0": [presented]}, "state": transaction.state()}))
+}
+
+/// An encrypted response whose credential has a status list: the relay
+/// fetches the list it reads out of the response, or reports the status as unknown.
+#[test]
+fn encrypted_response_with_status_list() {
+    let scratch = Scratch::new("status");
+    let run = |fetch: Option<app::Fetch>, response: &str| {
+        let mut app = relay_fetching(&scratch.0, true, false, fetch);
+        let (page, id) = start(&mut app, &scratch.0);
+        let transaction = stored(&scratch.0, &id);
+        let taken = send(&mut app, "POST", &format!("/response/{id}"), &answer_with(response, &transaction));
+        (taken.status, body(&send(&mut app, "GET", &page, "")))
+    };
+    let (status, page) = run(Some(status_list), "openid4vp/response-status.txt");
+    assert_eq!(status, 200);
+    assert!(page.contains("accepted (RESPONSE_SATISFIES_REQUEST)") && page.contains("STATUS_VALID"), "{page}");
+    let (status, page) = run(Some(status_list), "openid4vp/response-status-revoked.txt");
+    assert_eq!(status, 200);
+    assert!(page.contains("rejected (RESPONSE_CREDENTIAL_REJECTED)") && page.contains("STATUS_REVOKED"), "{page}");
+    // Without `--fetch-status`, and when the fetch fails.
+    for fetch in [None, Some((|_| None) as app::Fetch)] {
+        let (status, page) = run(fetch, "openid4vp/response-status.txt");
+        assert_eq!(status, 200);
+        assert!(page.contains("incomplete (RESPONSE_CREDENTIAL_INCOMPLETE)"), "{page}");
+        assert!(page.contains("STATUS_RESOURCE_REQUIRED"), "{page}");
+    }
 }
 
 #[test]

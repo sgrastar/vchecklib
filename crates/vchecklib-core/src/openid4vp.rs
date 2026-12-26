@@ -422,6 +422,15 @@ impl Transaction {
     /// only the client identifier and where to fetch the signed request
     /// object; without one, every parameter is in the URL, unsigned, which
     /// can be long for a QR code.
+    ///
+    /// When the wallet is asked to POST to the request URI, the URL also
+    /// carries `client_metadata` without the response encryption key (5.1):
+    /// the formats and algorithms this verifier takes, so that the wallet
+    /// can limit the `wallet_metadata` it sends. It is unsigned and only a
+    /// hint; what the wallet acts on is the request object. A client
+    /// identifier without the `x509_hash:` or `x509_san_dns:` prefix is
+    /// taken to be one the wallet already has metadata for (5.9.2), and
+    /// gets no such hint.
     pub fn request_url(&self, endpoint: &str) -> String {
         let text = |text: &str| text.to_string();
         if let Some(request_uri) = &self.request_uri {
@@ -429,6 +438,16 @@ impl Transaction {
                 vec![(text("client_id"), self.client_id.clone()), (text("request_uri"), request_uri.clone())];
             if self.request_uri_post {
                 parameters.push((text("request_uri_method"), text("post")));
+            }
+            let by_certificate = ["x509_hash:", "x509_san_dns:"].iter().any(|p| self.client_id.starts_with(p));
+            if self.request_uri_post && by_certificate {
+                let mut metadata = match self.request_parameters().remove("client_metadata") {
+                    Some(Value::Object(metadata)) => metadata,
+                    _ => Map::new(),
+                };
+                // The key of this response belongs in the signed request only.
+                metadata.remove("jwks");
+                parameters.push((text("client_metadata"), Value::Object(metadata).to_string()));
             }
             return join_url(endpoint, &parameters);
         }
@@ -1348,7 +1367,18 @@ mod tests {
         assert!(url.starts_with("https://wallet.example/authorize?x=1&client_id=x509_hash%3A"));
         assert!(url.ends_with("&request_uri=https%3A%2F%2Fverifier.example.org%2Fr%2F1"));
         let posted = Transaction::new(query(), by_reference(true)).unwrap();
-        assert!(posted.request_url("haip-vp://").ends_with("&request_uri_method=post"));
+        // POST: the capabilities go along, the response encryption key does not.
+        let url = posted.request_url("haip-vp://");
+        let (before, hint) = url.split_once("&request_uri_method=post&client_metadata=").unwrap();
+        assert!(before.ends_with("&request_uri=https%3A%2F%2Fverifier.example.org%2Fr%2F1"));
+        assert!(!hint.contains('&') && !hint.contains("jwks") && !hint.contains('{'), "{hint}");
+        // This request does not ask for encryption, so the formats are all there is to say.
+        assert!(hint.contains("vp_formats_supported") && !hint.contains("encrypted_response"));
+        assert!(!short.request_url("haip-vp://").contains("client_metadata"));
+        // A pre-registered client: the wallet has its metadata already.
+        let registered = RequestOptions { client_id: "verifier.example.org".into(), ..by_reference(true) };
+        let url = Transaction::new(query(), registered).unwrap().request_url("haip-vp://");
+        assert!(url.ends_with("&request_uri_method=post"), "{url}");
         assert_eq!(Transaction::from_json(&posted.to_json_string()).unwrap(), posted);
         // Signed prefixes need a request URI; redirect_uri cannot have one.
         assert!(Transaction::new(query(), RequestOptions { request_uri: None, ..by_reference(false) }).is_err());

@@ -184,7 +184,7 @@ Verifier side only. Details in [OpenID4VP](../reference/openid4vp.md).
 |---|---|
 | Authorization request parameters (`response_type=vp_token`, `nonce`, `state`, `dcql_query`, `client_metadata.vp_formats_supported`) | implemented |
 | Request by value as a URL (unsigned); by reference with `request_uri` | implemented |
-| Signed request objects (JAR): `ES256`, `typ` `oauth-authz-req+jwt`, `x5c`, `aud` `https://self-issued.me/v2`; `request_uri_method=post`, `wallet_nonce` | implemented for ECDSA P-256 keys; `wallet_metadata` is not read |
+| Signed request objects (JAR): `ES256`, `typ` `oauth-authz-req+jwt`, `x5c`, `aud` `https://self-issued.me/v2`; `request_uri_method=post`, `wallet_nonce`, `client_metadata` (without `jwks`) in the authorization request URL when it offers POST (5.1) | implemented for ECDSA P-256 keys; `wallet_metadata` is not read |
 | Client Identifier Prefix `redirect_uri` | implemented (identifier must equal the response URI) |
 | Client Identifier Prefix `x509_hash` | implemented: computed from the signer's leaf certificate, or checked against it |
 | Client Identifier Prefix `x509_san_dns` | implemented: the name must be a `dNSName` of the signer's leaf certificate and the host of the response URI |

@@ -194,8 +194,20 @@ wallet picks one.
 `request_url(endpoint)` gives the URL to show the wallet (`openid4vp://`,
 `haip-vp://`, or a wallet's HTTPS endpoint):
 
-- With a request URI: `client_id` and `request_uri` only (and
-  `request_uri_method=post` if you allowed POST). Short enough for a QR code.
+- With a request URI: `client_id` and `request_uri` only. Short enough for a
+  QR code.
+- If you allowed POST: also `request_uri_method=post` and `client_metadata`
+  without `jwks`, that is `vp_formats_supported` and, when the response is
+  to be encrypted, `encrypted_response_enc_values_supported`. OpenID4VP 5.1
+  recommends this so that the wallet can limit the `wallet_metadata` it
+  posts. The URL grows from about 160 to about 640 characters with both
+  formats and encryption, which still fits a QR code but makes a denser
+  one. It is an unsigned hint: the wallet acts on the request object, which
+  is where the response encryption key is. A client identifier without the
+  `x509_hash:` or `x509_san_dns:` prefix is taken to be registered with the
+  wallet (5.9.2) and gets no `client_metadata` in the URL. The request
+  object still carries it for such a client, which a wallet may refuse
+  (8.5): pre-registered clients are not otherwise supported.
 - Without: every parameter, unsigned.
 
 ### The request object

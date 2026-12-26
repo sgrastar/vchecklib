@@ -810,7 +810,8 @@ pub fn read_transaction(json: String) -> Result<FfiTransaction, FfiError> {
 }
 
 /// The request of a stored transaction as a URL that starts with `endpoint`.
-/// With a request URI in the transaction, the URL only points there.
+/// With a request URI in the transaction, the URL only points there, and
+/// says which formats are taken if the wallet may fetch it with POST.
 #[uniffi::export]
 pub fn request_url(transaction: String, endpoint: String) -> Result<String, FfiError> {
     let transaction = Transaction::from_json(&transaction).map_err(invalid_request)?;

@@ -146,8 +146,11 @@ public struct Transaction: Sendable, Hashable, CustomStringConvertible, CustomDe
     /// The request as a URL to show the wallet, for example as a QR code.
     ///
     /// With a ``requestURI`` the URL only names it and your client
-    /// identifier; the wallet fetches the signed request from there. Without
-    /// one, the whole request is in the URL, unsigned.
+    /// identifier; the wallet fetches the signed request from there. If the
+    /// wallet may fetch it with POST, the URL also says which formats and
+    /// algorithms you take (`client_metadata`, without the response
+    /// encryption key), which makes it about 600 characters long. Without a
+    /// request URI, the whole request is in the URL, unsigned.
     ///
     /// - Parameter endpoint: The start of the URL: `openid4vp://`,
     ///   `haip-vp://`, or a wallet's HTTPS authorization endpoint.

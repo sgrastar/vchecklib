@@ -3,18 +3,24 @@
 //! `ring` (not against the SDK's own JOSE code) answers it.
 
 use serde_json::{json, Value};
+use std::future::Future;
+use std::pin::pin;
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll, Waker};
 use vchecklib::{
-    CryptoProvider, Policy, PresentationRequest, PublicKey, ReasonCode, RequestSigner, ResponseInput, RingProvider,
-    SignatureAlgorithm, Transaction, Verdict, Verifier, VerifyContext,
+    CryptoProvider, Policy, PresentationRequest, PublicKey, ReasonCode, RequestSigner, ResolveError, ResolveFuture,
+    Resource, ResourceResolver, ResponseInput, RingProvider, SignatureAlgorithm, Transaction, Verdict, Verifier,
+    VerifyContext,
 };
 
 const NOW: i64 = 1_798_243_200;
 const RESPONSE_URI: &str = "https://verifier.example.org/response";
 const REQUEST_URI: &str = "https://verifier.example.org/request/1";
+const STATUS_LIST: &str = "https://issuer.example.edu/statuslists/1";
 
 #[path = "support/wallet.rs"]
 mod wallet;
-use wallet::{encrypt, fixture, presentation, text, unb64};
+use wallet::{answer_request, encrypt, fixture, presentation, presentation_of, request_claims, text, unb64};
 
 fn trust() -> vchecklib::TrustStore {
     let keys = vchecklib::KnownKey::from_jwk_or_set_json(&text("keys/pack-signer-jwk.json")).unwrap();
@@ -211,7 +217,7 @@ fn defaults_and_refusals() {
     // POST to the request URI is announced in the URL.
     let post = PresentationRequest { request_uri_post: true, ..haip_request() };
     let transaction = signing.start_presentation(&policy, post).unwrap();
-    assert!(transaction.request_url("openid4vp://").ends_with("&request_uri_method=post"));
+    assert!(transaction.request_url("openid4vp://").contains("&request_uri_method=post&client_metadata="));
 
     // Signers that wallets would turn down are refused when the verifier is built.
     let build = |key: &str, chain: &str| {
@@ -222,4 +228,220 @@ fn defaults_and_refusals() {
     assert!(build("keys/issuer-es256.pem", "keys/issuer-es256-cert.pem").unwrap_err().contains("self-signed"));
     assert!(build("keys/issuer-ed25519.pem", "keys/verifier-chain.pem").unwrap_err().contains("P-256"));
     assert!(RequestSigner::from_pem(&text("keys/verifier-es256.pem"), "").is_err());
+}
+
+/// The state and reason code of the status check of the only credential in a report.
+fn status_check(report: &vchecklib::ResponseReport) -> (String, String) {
+    let report = report.to_json();
+    let credentials = report["credentials"].as_array().unwrap();
+    assert_eq!(credentials.len(), 1, "{report}");
+    let found = find_check(&credentials[0]).unwrap_or_else(|| panic!("no status check in {report}"));
+    (found["state"].as_str().unwrap().into(), found["code"].as_str().unwrap().into())
+}
+
+fn find_check(value: &Value) -> Option<&Value> {
+    match value {
+        Value::Object(map) if map.get("id") == Some(&json!("credential_status")) => Some(value),
+        Value::Object(map) => map.values().find_map(find_check),
+        Value::Array(items) => items.iter().find_map(find_check),
+        _ => None,
+    }
+}
+
+/// An encrypted response whose credential names a status list: the URL is
+/// inside the JWE, so the list can only be asked for by the transaction
+/// that holds the key.
+#[test]
+fn encrypted_response_with_status_list() {
+    let verifier = verifier();
+    let policy = Policy::student_eligibility();
+    let transaction = verifier.start_presentation(&policy, haip_request()).unwrap();
+    let stored = transaction.to_json_string();
+    let answer = |fixture: &str| {
+        let presented = presentation_of(fixture, &transaction, NOW);
+        let payload = json!({"vp_token": {"student_0": [presented]}, "state": transaction.state()});
+        ResponseInput::Form(encrypt(&transaction, &payload))
+    };
+    let body = answer("openid4vp/response-status.txt");
+    let list = || Resource { url: STATUS_LIST.into(), bytes: fixture("status/list-1.jwt"), fetched_at: NOW - 60 };
+    let supplied = VerifyContext { resources: vec![list()], ..Default::default() };
+    let nothing = VerifyContext::default();
+
+    // Asking which lists are needed reads the response without using the transaction up.
+    let loaded = Transaction::from_json(&stored).unwrap();
+    assert_eq!(verifier.response_required_resources(&loaded, &body, &nothing), [STATUS_LIST]);
+    assert!(verifier.response_required_resources(&loaded, &body, &supplied).is_empty());
+    assert!(!loaded.is_used());
+    // Another request cannot read it, so it learns no URL.
+    let other = verifier.start_presentation(&policy, haip_request()).unwrap();
+    assert!(verifier.response_required_resources(&other, &body, &nothing).is_empty());
+
+    // Without the list the status is unknown, and the attempt is spent.
+    let mut without = Transaction::from_json(&stored).unwrap();
+    let report = verifier.verify_response_blocking(&mut without, &body, &policy, &nothing).unwrap();
+    assert_eq!((report.verdict, report.code), (Verdict::Incomplete, ReasonCode::ResponseCredentialIncomplete));
+    assert_eq!(status_check(&report), ("unknown".into(), "STATUS_RESOURCE_REQUIRED".into()));
+    assert!(without.is_used());
+    assert!(verifier.response_required_resources(&without, &body, &nothing).is_empty());
+
+    // With the list: accepted.
+    let mut with = Transaction::from_json(&stored).unwrap();
+    let report = verifier.verify_response_blocking(&mut with, &body, &policy, &supplied).unwrap();
+    assert_eq!(
+        (report.verdict, report.code),
+        (Verdict::Accepted, ReasonCode::ResponseSatisfiesRequest),
+        "{:?}",
+        report.detail
+    );
+    assert_eq!(status_check(&report), ("passed".into(), "STATUS_VALID".into()));
+    assert!(!report.to_json().to_string().contains(STATUS_LIST), "a report does not repeat the URL of a list");
+
+    // A revoked credential is rejected, whatever else holds.
+    let revoked = answer("openid4vp/response-status-revoked.txt");
+    let mut third = Transaction::from_json(&stored).unwrap();
+    let report = verifier.verify_response_blocking(&mut third, &revoked, &policy, &supplied).unwrap();
+    assert_eq!((report.verdict, report.code), (Verdict::Rejected, ReasonCode::ResponseCredentialRejected));
+    assert_eq!(status_check(&report), ("failed".into(), "STATUS_REVOKED".into()));
+
+    // The asynchronous call fetches the list itself, once, by the URL in the credential.
+    struct Lists(Mutex<Vec<String>>);
+    impl ResourceResolver for Lists {
+        fn fetch<'a>(&'a self, url: &'a str) -> ResolveFuture<'a> {
+            self.0.lock().unwrap().push(url.to_string());
+            Box::pin(async move {
+                if url == STATUS_LIST {
+                    Ok(fixture("status/list-1.jwt"))
+                } else {
+                    Err(ResolveError("not a fixture".into()))
+                }
+            })
+        }
+    }
+    let lists = Arc::new(Lists(Mutex::new(Vec::new())));
+    let fetching = |now: i64, trusting: bool| {
+        let builder = Verifier::builder().fixed_time(now).request_signer(signer()).resolver(lists.clone());
+        if trusting { builder.trust_store(trust()) } else { builder }.build().unwrap()
+    };
+    let run = |verifier: &Verifier, transaction: &mut Transaction, body: &ResponseInput| {
+        let future = verifier.verify_response(transaction, body.clone(), &policy, VerifyContext::default());
+        match pin!(future).poll(&mut Context::from_waker(Waker::noop())) {
+            Poll::Ready(report) => report.unwrap(),
+            Poll::Pending => panic!("the resolver of this test never suspends"),
+        }
+    };
+    let fetched = || lists.0.lock().unwrap().len();
+
+    // Responses that are read (this transaction can decrypt them) and then
+    // turned down for another reason: no list is fetched for any of them.
+    let sealed = |state: &str| {
+        let presented = presentation_of("openid4vp/response-status.txt", &transaction, NOW);
+        ResponseInput::Form(encrypt(&transaction, &json!({"vp_token": {"student_0": [presented]}, "state": state})))
+    };
+    let mut fresh = Transaction::from_json(&stored).unwrap();
+    // The state of another session: not this transaction's response, which stays open.
+    let report = run(&fetching(NOW, true), &mut fresh, &sealed("another-state"));
+    assert_eq!((report.verdict, report.code), (Verdict::Rejected, ReasonCode::ResponseStateMismatch));
+    assert!(!fresh.is_used() && report.credentials.is_empty());
+    // After the deadline.
+    let report = run(&fetching(NOW + 300 + 61, true), &mut fresh.clone(), &body);
+    assert_eq!((report.verdict, report.code), (Verdict::Rejected, ReasonCode::TransactionExpired));
+    // In the clear, where encryption was asked for.
+    let presented = presentation_of("openid4vp/response-status.txt", &transaction, NOW);
+    let clear =
+        ResponseInput::Json(json!({"vp_token": {"student_0": [presented]}, "state": transaction.state()}).to_string());
+    let report = run(&fetching(NOW, true), &mut fresh.clone(), &clear);
+    assert_eq!((report.verdict, report.code), (Verdict::Rejected, ReasonCode::ResponseNotEncrypted));
+    // From an issuer this verifier does not trust: the URL in its credential is not followed.
+    let report = run(&fetching(NOW, false), &mut fresh.clone(), &body);
+    // The credential was read and judged; it is the trust in its issuer that is missing.
+    assert_eq!((report.verdict, report.code), (Verdict::Incomplete, ReasonCode::ResponseCredentialIncomplete));
+    assert_eq!(report.credentials.len(), 1);
+    let judged = report.to_json().to_string();
+    assert!(judged.contains("TRUST_STORE_REQUIRED") && judged.contains("STATUS_REQUIRES_TRUSTED_ISSUER"), "{judged}");
+    assert_eq!(fetched(), 0, "{:?}", lists.0.lock().unwrap());
+    for (verifier, input) in [
+        (fetching(NOW, true), sealed("another-state")),
+        (fetching(NOW + 300 + 61, true), body.clone()),
+        (fetching(NOW, true), clear),
+        (fetching(NOW, false), body.clone()),
+    ] {
+        assert!(verifier.response_required_resources(&fresh, &input, &nothing).is_empty());
+    }
+
+    let report = run(&fetching(NOW, true), &mut fresh, &body);
+    assert_eq!((report.verdict, status_check(&report).1.as_str()), (Verdict::Accepted, "STATUS_VALID"));
+    assert_eq!(*lists.0.lock().unwrap(), [STATUS_LIST]);
+    // A replay is turned down before anything is fetched.
+    assert_eq!(run(&fetching(NOW, true), &mut fresh, &body).code, ReasonCode::TransactionAlreadyUsed);
+    assert_eq!(fetched(), 1);
+}
+
+/// `request_uri_method=post`, from the URL to the verdict: the wallet posts
+/// its nonce, reads everything it needs from the signed request object, and
+/// answers with an encrypted response.
+#[test]
+fn request_fetched_with_post_end_to_end() {
+    let verifier = verifier();
+    let policy = Policy::student_eligibility();
+    let request = PresentationRequest { request_uri_post: true, ..haip_request() };
+    let transaction = verifier.start_presentation(&policy, request).unwrap();
+    let url = transaction.request_url("haip-vp://");
+    assert!(url.contains("request_uri=https%3A%2F%2Fverifier.example.org%2Frequest%2F1"), "{url}");
+    // The URL says what the verifier takes, so that the wallet can choose what to post (5.1).
+    let query: Vec<(String, String)> = url
+        .strip_prefix("haip-vp://?")
+        .unwrap()
+        .split('&')
+        .map(|pair| pair.split_once('=').unwrap())
+        .map(|(name, value)| (name.to_string(), wallet::percent_decode(value)))
+        .collect();
+    let names: Vec<&str> = query.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["client_id", "request_uri", "request_uri_method", "client_metadata"]);
+    assert_eq!((query[0].1.as_str(), query[2].1.as_str()), (transaction.client_id(), "post"));
+    let hint: Value = serde_json::from_str(&query[3].1).unwrap();
+    let mut expected = transaction.request_parameters()["client_metadata"].clone();
+    assert!(expected.as_object_mut().unwrap().remove("jwks").is_some());
+    assert_eq!(hint, expected);
+    assert!(hint["vp_formats_supported"].get("dc+sd-jwt").is_some() && hint.get("jwks").is_none());
+    assert!(url.len() < 700, "{} characters: still fits a QR code", url.len());
+
+    // The host stores the transaction and serves the request from what it stored.
+    let stored = transaction.to_json_string();
+    let loaded = Transaction::from_json(&stored).unwrap();
+    assert_eq!(loaded, transaction);
+    let posted = "wallet_metadata=%7B%22vp_formats_supported%22%3A%7B%7D%7D&wallet_nonce=qPmxiNFCR3QTm19POc8u";
+    let claims = request_claims(&verifier.request_object(&loaded, Some(posted)).unwrap());
+    assert_eq!(claims["wallet_nonce"], "qPmxiNFCR3QTm19POc8u");
+    // Each POST gets the nonce it sent, and the request is otherwise the same.
+    let again = request_claims(&verifier.request_object(&loaded, Some("wallet_nonce=second")).unwrap());
+    assert_eq!(again["wallet_nonce"], "second");
+    for name in ["client_id", "nonce", "state", "response_uri", "dcql_query", "client_metadata"] {
+        assert_eq!(claims[name], again[name], "{name}");
+    }
+
+    // The wallet works from the request object alone.
+    assert_eq!(claims["client_id"], text("keys/verifier-client-id.txt").trim());
+    assert_eq!((&claims["response_type"], &claims["response_mode"]), (&json!("vp_token"), &json!("direct_post.jwt")));
+    assert_eq!(claims["response_uri"], RESPONSE_URI);
+    assert_eq!(claims["nonce"], transaction.nonce());
+    assert_eq!(claims["state"].as_str(), transaction.state());
+    assert_eq!(claims["client_metadata"], transaction.request_parameters()["client_metadata"]);
+    assert_eq!(claims["dcql_query"]["credentials"][0]["id"], "student_0");
+    // From here on the wallet has the request object and nothing else.
+    let body = ResponseInput::Form(answer_request("openid4vp/response-sdjwt.txt", &claims, NOW));
+
+    let mut answered = Transaction::from_json(&stored).unwrap();
+    let report = verifier.verify_response_blocking(&mut answered, &body, &policy, &VerifyContext::default()).unwrap();
+    assert_eq!(
+        (report.verdict, report.code),
+        (Verdict::Accepted, ReasonCode::ResponseSatisfiesRequest),
+        "{:?}",
+        report.detail
+    );
+    // Once answered, the request is not served again, by POST or by GET.
+    assert!(verifier.request_object(&answered, Some(posted)).is_err());
+    assert!(verifier.request_object(&answered, None).is_err());
+    // What is stored afterwards still says how the request was fetched.
+    let spent = Transaction::from_json(&answered.to_json_string()).unwrap();
+    assert!(spent.is_used() && spent.request_url("haip-vp://").contains("&request_uri_method=post&"));
 }

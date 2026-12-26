@@ -15,7 +15,7 @@ Last updated for version 0.1.0 (unreleased).
 | Crypto and I/O abstractions | done: `CryptoProvider`, `Clock`. Resolver, trust and status interfaces are designed with `verify` | `crypto.rs`, facade |
 | JOSE and CBOR foundations | done | `jose/`, `formats/cbor.rs`, `formats/cose.rs` |
 | UniFFI basis for Swift and Kotlin | done; Swift complete, Kotlin bindings compiled and run on the JVM against the shared fixtures (`scripts/check-kotlin.sh`), not packaged | `crates/vchecklib-ffi`, [FFI contract](design/ffi-contract.md) |
-| Fixtures | done: 4 specifications' published vectors, 281 own cases | `test-vectors/` |
+| Fixtures | done: 4 specifications' published vectors, 291 own cases | `test-vectors/` |
 | CI | workflow written, **not yet run** (the project is not in a Git repository) | `.github/workflows/ci.yml`, `scripts/check.sh` |
 
 ## Stage 1: Universal Inspector

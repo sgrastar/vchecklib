@@ -6,7 +6,7 @@
 use ring::{aead, agreement, digest, rand};
 use serde_json::{json, Value};
 use std::path::PathBuf;
-use vchecklib::{CryptoProvider, RingProvider, Transaction};
+use vchecklib::{CryptoProvider, PublicKey, RingProvider, SignatureAlgorithm, Transaction};
 
 pub fn fixture(name: &str) -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-vectors").join(name);
@@ -56,7 +56,49 @@ pub fn unb64(text: &str) -> Vec<u8> {
 
 /// The wallet: a student credential with a holder proof for this request.
 pub fn presentation(transaction: &Transaction, now: i64) -> String {
-    let body = text("openid4vp/response-sdjwt.txt");
+    presentation_of("openid4vp/response-sdjwt.txt", transaction, now)
+}
+
+/// The same with the credential of another fixture response, such as
+/// `openid4vp/response-status.txt`, whose credential names a status list.
+pub fn presentation_of(response: &str, transaction: &Transaction, now: i64) -> String {
+    present(response, transaction.client_id(), transaction.nonce(), now)
+}
+
+/// What a wallet reads out of a signed request object, after checking that
+/// the key of the certificate in its header signed it. Nothing here comes
+/// from the verifier's transaction.
+pub fn request_claims(object: &str) -> Value {
+    let parts: Vec<&str> = object.split('.').collect();
+    assert_eq!(parts.len(), 3, "a request object is a compact JWS");
+    let header: Value = serde_json::from_slice(&unb64(parts[0])).unwrap();
+    assert_eq!((&header["alg"], &header["typ"]), (&json!("ES256"), &json!("oauth-authz-req+jwt")));
+    assert_eq!(unb64(header["x5c"][0].as_str().unwrap()), fixture("keys/verifier-san-cert.der"));
+    // The public key of that certificate, as the fixture generator read it.
+    let key: Value = serde_json::from_str(&text("keys/verifier-jwk.json")).unwrap();
+    let key = PublicKey::EcP256 { x: unb64(key["x"].as_str().unwrap()), y: unb64(key["y"].as_str().unwrap()) };
+    let signed = format!("{}.{}", parts[0], parts[1]);
+    RingProvider.verify(SignatureAlgorithm::Es256, &key, signed.as_bytes(), &unb64(parts[2])).unwrap();
+    serde_json::from_slice(&unb64(parts[1])).unwrap()
+}
+
+/// The wallet's whole answer to a request object: the credential of a
+/// fixture response for the first credential query, bound to `client_id`
+/// and `nonce` and encrypted to the key of `client_metadata`, all as the
+/// request object states them.
+pub fn answer_request(response: &str, claims: &Value, now: i64) -> String {
+    assert_eq!((&claims["response_type"], &claims["response_mode"]), (&json!("vp_token"), &json!("direct_post.jwt")));
+    let presented = present(response, claims["client_id"].as_str().unwrap(), claims["nonce"].as_str().unwrap(), now);
+    let query = claims["dcql_query"]["credentials"][0]["id"].as_str().unwrap();
+    let mut payload = json!({"vp_token": {query: [presented]}});
+    if !claims["state"].is_null() {
+        payload["state"] = claims["state"].clone();
+    }
+    encrypt_to(&claims["client_metadata"], &payload)
+}
+
+fn present(response: &str, client_id: &str, nonce: &str, now: i64) -> String {
+    let body = text(response);
     let token = body.trim().split('&').find_map(|pair| pair.strip_prefix("vp_token=")).unwrap();
     let token: Value = serde_json::from_str(&percent_decode(token)).unwrap();
     let presented = token["student_0"][0].as_str().unwrap();
@@ -64,7 +106,7 @@ pub fn presentation(transaction: &Transaction, now: i64) -> String {
     let sd_jwt = &presented[..=presented.rfind('~').unwrap()];
     let header = b64(br#"{"alg":"ES256","typ":"kb+jwt"}"#);
     let claims = json!({
-        "iat": now, "aud": transaction.client_id(), "nonce": transaction.nonce(),
+        "iat": now, "aud": client_id, "nonce": nonce,
         "sd_hash": b64(digest::digest(&digest::SHA256, sd_jwt.as_bytes()).as_ref()),
     });
     let input = format!("{header}.{}", b64(claims.to_string().as_bytes()));
@@ -92,7 +134,11 @@ pub fn percent_decode(text: &str) -> String {
 
 /// The wallet: encrypt `payload` to the key the request advertises.
 pub fn encrypt(transaction: &Transaction, payload: &Value) -> String {
-    let metadata = &transaction.request_parameters()["client_metadata"];
+    encrypt_to(&transaction.request_parameters()["client_metadata"], payload)
+}
+
+/// The same from the `client_metadata` of a request.
+pub fn encrypt_to(metadata: &Value, payload: &Value) -> String {
     let jwk = &metadata["jwks"]["keys"][0];
     let enc = metadata["encrypted_response_enc_values_supported"][1].as_str().unwrap().to_string();
     assert_eq!(enc, "A256GCM");

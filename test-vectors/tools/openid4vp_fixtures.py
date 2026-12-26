@@ -6,6 +6,7 @@ built here independently of the SDK (Key Binding JWT, OpenID4VPHandover).
 import base64
 import json
 import urllib.parse
+import zlib
 
 import jwe
 
@@ -567,10 +568,17 @@ def add(g) -> None:
         requestUriMethod="get", responseEncryptionKey=stored_key,
     )
     haip_sd = sd(["student_eligibility"], bind=lambda t: kb(t, aud=hashed_id))
-    case(
-        "response-haip-sdjwt-accepted", "response-haip-sdjwt.txt",
-        sealed({"vp_token": {"student_0": [haip_sd]}, "state": STATE}), accepted_sd, tx=haip,
+    haip_answer = sealed({"vp_token": {"student_0": [haip_sd]}, "state": STATE})
+    case("response-haip-sdjwt-accepted", "response-haip-sdjwt.txt", haip_answer, accepted_sd, tx=haip)
+    # A transaction whose request is fetched with POST (request_uri_method=post).
+    # The wallet's nonce is in the request object only, so the response is the
+    # same; this case says that such a stored transaction verifies a response.
+    # The fetch itself is covered by the SDK's own tests, not by the manifest.
+    haip_post = transaction(
+        "transaction-haip-post.json", clientId=hashed_id, requestUri="https://verifier.example.org/request/1",
+        requestUriMethod="post", responseEncryptionKey=stored_key,
     )
+    case("response-haip-post-accepted", "response-haip-sdjwt.txt", haip_answer, accepted_sd, tx=haip_post)
     haip_mdoc = mdoc(handover(client_id=hashed_id, key=enc_thumbprint), only={"student_eligibility"})
     case(
         "response-haip-mdoc-accepted", "response-haip-mdoc.txt",
@@ -583,6 +591,36 @@ def add(g) -> None:
         sealed({"vp_token": {"student_0": [student]}, "state": STATE}),
         outcome("rejected", "RESPONSE_CREDENTIAL_REJECTED", credential("student_0", "rejected", query=UNBOUND, presentation_binding=[F, "AUDIENCE_MISMATCH"])),
         tx=haip,
+    )
+
+    # An encrypted response with a credential that has a status list: the
+    # URL of the list is inside the JWE, so it is named only after decryption.
+    def haip_status(idx: int) -> str:
+        reference = {"vct": STATUS_VCT, "status": {"status_list": {"idx": idx, "uri": TSL_URL}}}
+        presented = sd(["student_eligibility"], bind=lambda t: kb(t, aud=hashed_id), payload_extra=reference)
+        return sealed({"vp_token": {"student_0": [presented]}, "state": STATE})
+
+    haip_valid, haip_revoked = haip_status(0), haip_status(1)
+    case(
+        "response-haip-status-valid", "response-haip-status.txt", haip_valid,
+        outcome("accepted", "RESPONSE_SATISFIES_REQUEST", credential("student_0", "accepted", credential_status=[P, "STATUS_VALID"]), requiredResources=[]),
+        tx=haip, resources=lists,
+    )
+    case(
+        "response-haip-status-list-not-supplied", "response-haip-status.txt", haip_valid,
+        outcome("incomplete", "RESPONSE_CREDENTIAL_INCOMPLETE", credential("student_0", "incomplete", credential_status=[U, "STATUS_RESOURCE_REQUIRED"]), requiredResources=[TSL_URL]),
+        tx=haip,
+    )
+    case(
+        "response-haip-status-revoked", "response-haip-status-revoked.txt", haip_revoked,
+        outcome("rejected", "RESPONSE_CREDENTIAL_REJECTED", credential("student_0", "rejected", credential_status=[F, "STATUS_REVOKED"])),
+        tx=haip, resources=lists,
+    )
+    # Sent to a request that did not ask for encryption: nothing is read, so no list is asked for.
+    case(
+        "response-haip-status-not-for-this-request", "response-haip-status.txt", haip_valid,
+        outcome("rejected", "RESPONSE_DECRYPTION_FAILED", used=False, requiredResources=[]),
+        tx=fresh,
     )
 
     # ---------------- trusted_authorities (aki) ----------------
@@ -736,6 +774,76 @@ def add(g) -> None:
             dict(credential("student_0", "incomplete", query=NOT_MATCHED, issuer_signature=[U, "CERTIFICATE_NOT_ANCHORED"]), queryState="unknown"),
         ),
         tx=under_root_1, **by_pki,
+    )
+
+    # HAIP 6.1: the credential and its status list token each carry the
+    # certificate of their signer in x5c, and the issuer is registered by a
+    # root certificate alone, so no registered key can stand in for the chain.
+    by_root = {
+        "schemaVersion": 1, "packId": "example-haip", "version": 1, "issuedAt": "2026-12-01T00:00:00Z",
+        "profiles": pki["profiles"],
+        "issuers": [{
+            "id": "haip-university", "credentialIssuer": g.ISSUER, "displayName": "Example University (HAIP)",
+            "certificates": [base64.b64encode(g.ROOT_CERT).decode()],
+            "credentials": [{"format": "dc+sd-jwt", "type": STATUS_VCT, "profile": "student.sd-jwt", "status": "required"}],
+        }],
+    }
+    (root / "trust" / "haip.json").write_text(json.dumps(by_root, indent=2) + "\n")
+    by_haip = dict(trustPacks=[], localTrust=["trust/haip.json"])
+
+    def list_with(*certificates: bytes) -> str:
+        """status/list-1.jwt again (same list, same signing key), with its signer's chain in x5c."""
+        claims = {
+            "iss": g.ISSUER, "sub": TSL_URL, "iat": now - 3600, "exp": now + 86400, "ttl": 43200,
+            "status_list": {"bits": 2, "lst": g.b64u(zlib.compress(bytes([0b11_10_01_00, 0, 0, 0]), 9))},
+        }
+        x5c = [base64.b64encode(c).decode() for c in certificates]
+        return g.jws({"alg": "ES256", "typ": "statuslist+jwt", "x5c": x5c}, g.j(claims), g.ISSUER_EC)
+
+    def list_file(name: str, token: str) -> list:
+        (root / "status" / name).write_text(token + "\n")
+        return [{"url": TSL_URL, "file": f"status/{name}", "age": 60}]
+
+    certified = list_file("list-1-x5c.jwt", list_with(g.SIGNER_AKI_CERT))
+    other_root = list_file("list-1-x5c-other-root.jwt", list_with(g.SIGNER_UNDER_INTERMEDIATE_AKI_CERT, g.INTERMEDIATE_AKI_CERT))
+
+    def haip_certified(idx: int) -> str:
+        reference = {"vct": STATUS_VCT, "status": {"status_list": {"idx": idx, "uri": TSL_URL}}}
+        presented = chained(g.SIGNER_AKI_CERT, bind=lambda t: kb(t, aud=hashed_id), payload_extra=reference)
+        return sealed({"vp_token": {"student_0": [presented]}, "state": STATE})
+
+    def with_list(verdict: str, code: str, state: str, status: str, **more) -> dict:
+        return outcome(verdict, code, credential("student_0", verdict, credential_status=[state, status]), **more)
+
+    certified_valid, certified_revoked = haip_certified(0), haip_certified(1)
+    case(
+        "response-haip-x5c-status-valid", "response-haip-x5c-status.txt", certified_valid,
+        outcome(
+            "accepted", "RESPONSE_SATISFIES_REQUEST",
+            credential("student_0", "accepted", issuer_signature=[P, "SIGNATURE_VALID"], issuer_trust=[P, "ISSUER_TRUSTED"], credential_status=[P, "STATUS_VALID"]),
+            requiredResources=[],
+        ),
+        tx=haip, resources=certified, **by_haip,
+    )
+    case(
+        "response-haip-x5c-status-revoked", "response-haip-x5c-status-revoked.txt", certified_revoked,
+        with_list("rejected", "RESPONSE_CREDENTIAL_REJECTED", F, "STATUS_REVOKED"), tx=haip, resources=certified, **by_haip,
+    )
+    # A list without a certificate: the issuer's key is not registered here, so nothing vouches for it.
+    case(
+        "response-haip-x5c-status-list-without-certificate", "response-haip-x5c-status.txt", certified_valid,
+        with_list("incomplete", "RESPONSE_CREDENTIAL_INCOMPLETE", U, "STATUS_LIST_SIGNATURE_UNVERIFIED"), tx=haip, resources=lists, **by_haip,
+    )
+    # A list certified under a root that is not registered for this issuer.
+    case(
+        "response-haip-x5c-status-list-other-root", "response-haip-x5c-status.txt", certified_valid,
+        with_list("incomplete", "RESPONSE_CREDENTIAL_INCOMPLETE", U, "STATUS_LIST_SIGNATURE_UNVERIFIED"), tx=haip, resources=other_root, **by_haip,
+    )
+    # The same under a trust pack that also registers the issuer's key: that
+    # key signed the list, so it is trusted whatever chain comes with it.
+    case(
+        "response-haip-x5c-status-list-other-root-key-registered", "response-haip-x5c-status.txt", certified_valid,
+        with_list("accepted", "RESPONSE_SATISFIES_REQUEST", P, "STATUS_VALID", requiredResources=[]), tx=haip, resources=other_root,
     )
 
     # What the SDK asks for when every issuer in question is registered by

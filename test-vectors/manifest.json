@@ -10451,6 +10451,60 @@
       }
     },
     {
+      "id": "response-haip-post-accepted",
+      "file": "openid4vp/response-haip-sdjwt.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip-post.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "code": "RESPONSE_SATISFIES_REQUEST",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "accepted",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "issuer_signature": [
+                "passed",
+                "SIGNATURE_VALID"
+              ],
+              "issuer_trust": [
+                "passed",
+                "ISSUER_TRUSTED"
+              ],
+              "presentation_binding": [
+                "passed",
+                "PRESENTATION_BINDING_VALID"
+              ],
+              "holder_binding": [
+                "passed",
+                "HOLDER_PROOF_VALID"
+              ],
+              "profile_match": [
+                "passed",
+                "QUALIFICATION_MATCH"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true
+      }
+    },
+    {
       "id": "response-haip-mdoc-accepted",
       "file": "openid4vp/response-haip-mdoc.txt",
       "encoding": "text",
@@ -10540,6 +10594,164 @@
           }
         ],
         "transactionUsed": true
+      }
+    },
+    {
+      "id": "response-haip-status-valid",
+      "file": "openid4vp/response-haip-status.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.jwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "code": "RESPONSE_SATISFIES_REQUEST",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "accepted",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "credential_status": [
+                "passed",
+                "STATUS_VALID"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true,
+        "requiredResources": []
+      }
+    },
+    {
+      "id": "response-haip-status-list-not-supplied",
+      "file": "openid4vp/response-haip-status.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "code": "RESPONSE_CREDENTIAL_INCOMPLETE",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "incomplete",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "credential_status": [
+                "unknown",
+                "STATUS_RESOURCE_REQUIRED"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true,
+        "requiredResources": [
+          "https://issuer.example.edu/statuslists/1"
+        ]
+      }
+    },
+    {
+      "id": "response-haip-status-revoked",
+      "file": "openid4vp/response-haip-status-revoked.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.jwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "code": "RESPONSE_CREDENTIAL_REJECTED",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "rejected",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "credential_status": [
+                "failed",
+                "STATUS_REVOKED"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true
+      }
+    },
+    {
+      "id": "response-haip-status-not-for-this-request",
+      "file": "openid4vp/response-haip-status.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "code": "RESPONSE_DECRYPTION_FAILED",
+        "credentials": [],
+        "transactionUsed": false,
+        "requiredResources": []
       }
     },
     {
@@ -11475,6 +11687,221 @@
           }
         ],
         "transactionUsed": true
+      }
+    },
+    {
+      "id": "response-haip-x5c-status-valid",
+      "file": "openid4vp/response-haip-x5c-status.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [],
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-x5c.jwt",
+          "age": 60
+        }
+      ],
+      "localTrust": [
+        "trust/haip.json"
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "code": "RESPONSE_SATISFIES_REQUEST",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "accepted",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "issuer_signature": [
+                "passed",
+                "SIGNATURE_VALID"
+              ],
+              "issuer_trust": [
+                "passed",
+                "ISSUER_TRUSTED"
+              ],
+              "credential_status": [
+                "passed",
+                "STATUS_VALID"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true,
+        "requiredResources": []
+      }
+    },
+    {
+      "id": "response-haip-x5c-status-revoked",
+      "file": "openid4vp/response-haip-x5c-status-revoked.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [],
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-x5c.jwt",
+          "age": 60
+        }
+      ],
+      "localTrust": [
+        "trust/haip.json"
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "code": "RESPONSE_CREDENTIAL_REJECTED",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "rejected",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "credential_status": [
+                "failed",
+                "STATUS_REVOKED"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true
+      }
+    },
+    {
+      "id": "response-haip-x5c-status-list-without-certificate",
+      "file": "openid4vp/response-haip-x5c-status.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [],
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.jwt",
+          "age": 60
+        }
+      ],
+      "localTrust": [
+        "trust/haip.json"
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "code": "RESPONSE_CREDENTIAL_INCOMPLETE",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "incomplete",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "credential_status": [
+                "unknown",
+                "STATUS_LIST_SIGNATURE_UNVERIFIED"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true
+      }
+    },
+    {
+      "id": "response-haip-x5c-status-list-other-root",
+      "file": "openid4vp/response-haip-x5c-status.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [],
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-x5c-other-root.jwt",
+          "age": 60
+        }
+      ],
+      "localTrust": [
+        "trust/haip.json"
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "code": "RESPONSE_CREDENTIAL_INCOMPLETE",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "incomplete",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "credential_status": [
+                "unknown",
+                "STATUS_LIST_SIGNATURE_UNVERIFIED"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true
+      }
+    },
+    {
+      "id": "response-haip-x5c-status-list-other-root-key-registered",
+      "file": "openid4vp/response-haip-x5c-status.txt",
+      "encoding": "text",
+      "operation": "response",
+      "transaction": "openid4vp/transaction-haip.json",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-x5c-other-root.jwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "code": "RESPONSE_SATISFIES_REQUEST",
+        "credentials": [
+          {
+            "queryId": "student_0",
+            "verdict": "accepted",
+            "query": "DCQL_MATCH",
+            "checks": {
+              "credential_status": [
+                "passed",
+                "STATUS_VALID"
+              ]
+            },
+            "index": 0
+          }
+        ],
+        "transactionUsed": true,
+        "requiredResources": []
       }
     }
   ],

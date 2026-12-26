@@ -62,6 +62,24 @@ Roadmap stage 2 (Student Verifier), first part.
   it captures transactions and responses for replaying with
   `vchecklib response`. [Testing against a real wallet](docs/guides/wallet-testing.md)
   is the procedure. No wallet has been tested yet.
+- **Changed**: with `request_uri_post`, the request URL now also carries
+  `client_metadata` without the response encryption key (formats and
+  algorithms), as OpenID4VP 5.1 recommends for `request_uri_method=post`.
+  The URL is about 640 characters instead of about 160. Not for a client
+  identifier without an `x509_hash:` or `x509_san_dns:` prefix.
+- More HAIP coverage: fixture cases for an encrypted response whose
+  credential has a status list (valid, list not supplied, revoked, and sent
+  to a request that cannot decrypt it), for the same with the credential
+  and the status list token each carrying their signer's certificate in
+  `x5c` under an issuer registered by root certificate alone
+  (`trust/haip.json`), and for a transaction whose request is fetched with
+  `request_uri_method=post` (106 response cases; 291 in all). End-to-end
+  tests of both paths in the SDK and in the relay example: the test wallet
+  answers from the signed request object alone, and no status list is
+  fetched for a response with another state, after the deadline, in the
+  clear where encryption was asked for, or from an issuer that is not
+  trusted. (A list is still fetched for a credential that is then turned
+  down because it does not match the DCQL query.)
 - **Changed**: `PresentationRequest` has the new member
   `trusted_authorities` (FFI `trusted_authorities`, Swift
   `trustedAuthorities`), and `query_for_policy` a fifth argument. `Report`

@@ -47,10 +47,26 @@ SessionTranscript are computed there from the OpenID4VP specification, not
 with vchecklib. Encrypted responses are made by `tools/jwe.py`: AES-GCM and
 the Concat KDF are written out there (checked against the FIPS 197, GCM and
 RFC 7518 test vectors when the module loads) and `openssl` does the key
-agreement. `transaction-encrypted.json` and `transaction-haip.json` contain
+agreement. `transaction-encrypted.json` and `transaction-haip*.json` contain
 the private key of a response, as any stored transaction of that kind does;
 `keys/verifier-es256.pem` with `keys/verifier-chain.pem` (a certificate with the DNS name `verifier.example.org`) is a request
 signer.
+
+The `response-haip-*` cases are encrypted responses to a signed request.
+Those named `x5c` present a credential that carries its signer's
+certificate, as HAIP 6.1 requires. Four of them use `trust/haip.json`, local
+trust data that registers the issuer by a root certificate alone: with a
+status list token certified under that root (`status/list-1-x5c.jwt`: valid,
+revoked), with one that has no certificate (`status/list-1.jwt`) and with
+one certified under another root (`status/list-1-x5c-other-root.jwt`), both
+of which leave the status unknown. The fifth,
+`...-other-root-key-registered`, is a control under `trust/students.pack.jwt`,
+which also registers the issuer's key: the list is then accepted because
+that key signed it. It shows this SDK's trust model, not a HAIP chain check.
+`response-haip-post-accepted` only says that a stored transaction whose
+request is fetched with POST verifies a response: the fetch itself is not
+something the manifest can state, and is tested in
+`crates/vchecklib/tests/openid4vp_haip.rs`.
 
 The `response-authority-*` cases cover DCQL `trusted_authorities` of type
 `aki`. Their certificates (`keys/*-aki*.der`) state an authorityKeyIdentifier,

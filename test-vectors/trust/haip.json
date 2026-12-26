@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "packId": "example-haip",
+  "version": 1,
+  "issuedAt": "2026-12-01T00:00:00Z",
+  "profiles": [
+    {
+      "id": "student.sd-jwt",
+      "attributes": {
+        "studentEligibility": {
+          "claim": "student_eligibility",
+          "equals": true
+        },
+        "validUntil": {
+          "claim": "enrolled_until"
+        }
+      }
+    }
+  ],
+  "issuers": [
+    {
+      "id": "haip-university",
+      "credentialIssuer": "https://issuer.example.edu",
+      "displayName": "Example University (HAIP)",
+      "certificates": [
+        "MIIB4TCCAYegAwIBAgIUMg7JXqUAjRAnt6k0tu9kOp1Adz4wCgYIKoZIzj0EAwIwTTELMAkGA1UEBhMCSlAxHzAdBgNVBAoMFkV4YW1wbGUgVHJ1c3QgU2VydmljZXMxHTAbBgNVBAMMFEV4YW1wbGUgVGVzdCBSb290IENBMB4XDTI2MTIyNTE4NTIzOFoXDTM2MTIyMjE4NTIzOFowTTELMAkGA1UEBhMCSlAxHzAdBgNVBAoMFkV4YW1wbGUgVHJ1c3QgU2VydmljZXMxHTAbBgNVBAMMFEV4YW1wbGUgVGVzdCBSb290IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE3YWSixiC3rtKaItmZ6fnHjqU6HZnu+9kbfOyrx48r2B8AoFChJxpUdu4MLwNQgsTYdU33nVwwCLhAnD+MbX67aNFMEMwHQYDVR0OBBYEFKxM2Uku/XGrcxbllwS98HEkaA0zMBIGA1UdEwEB/wQIMAYBAf8CAQAwDgYDVR0PAQH/BAQDAgEGMAoGCCqGSM49BAMCA0gAMEUCIQCaXw58PFVM753762m9KAkQUlYw866j7enIOQ9vmxAx6QIgJvdtWZXfimW4V9G+YfJ3dhcwkHh5VE1szsCRzqHwI5k="
+      ],
+      "credentials": [
+        {
+          "format": "dc+sd-jwt",
+          "type": "https://credentials.example.edu/enrollment",
+          "profile": "student.sd-jwt",
+          "status": "required"
+        }
+      ]
+    }
+  ]
+}
