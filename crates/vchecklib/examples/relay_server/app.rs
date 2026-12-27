@@ -198,6 +198,13 @@ impl App {
                 Ok(report) => report,
                 Err(e) => return Response::text(500, &e.to_string()),
             };
+        // What was fetched is part of what was verified: a status list
+        // downloaded later is another list, and may be dated after the
+        // response. Written after verifying, so that a slow disk cannot
+        // carry the response past a deadline.
+        if let (Some(directory), true) = (&self.config.dump, kept) {
+            dump_resources(directory, &format!("{id}.response-{}", session.responses), &context.resources);
+        }
         println!("  response  {id}: {} {}", report.verdict.as_str(), report.code.as_str());
         if let Some(detail) = &report.detail {
             println!("            {detail}");
@@ -332,14 +339,40 @@ fn escape(text: &str) -> String {
 }
 
 /// Write a file only its owner can read: a dumped transaction holds the key
-/// that decrypts the response, and a response holds the presented claims.
+/// that decrypts the response, a response holds the presented claims, and
+/// the URL of a status list may identify the holder.
 fn write_private(path: &std::path::Path, content: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    options.open(path)?.write_all(content)
+    let mut file = options.open(path)?;
+    // Half a file would pass for a capture.
+    file.write_all(content).inspect_err(|_| {
+        let _ = std::fs::remove_file(path);
+    })
+}
+
+/// The status lists fetched for a response, and an index that says where
+/// each came from and when: what `vchecklib response --resource` needs.
+fn dump_resources(directory: &std::path::Path, name: &str, resources: &[Resource]) {
+    if resources.is_empty() {
+        return;
+    }
+    let mut index = Vec::new();
+    for (number, resource) in resources.iter().enumerate() {
+        let file = format!("{name}.resource-{}.bin", number + 1);
+        let path = directory.join(&file);
+        let written = write_private(&path, &resource.bytes);
+        if written.is_ok() {
+            index.push(serde_json::json!({"url": resource.url, "file": file, "fetchedAt": resource.fetched_at}));
+        }
+        report_dump(&path, written);
+    }
+    let path = directory.join(format!("{name}.resources.json"));
+    let text = serde_json::to_string_pretty(&serde_json::Value::Array(index)).unwrap_or_default();
+    report_dump(&path, write_private(&path, text.as_bytes()));
 }
 
 fn report_dump(path: &std::path::Path, result: std::io::Result<()>) {
