@@ -219,7 +219,7 @@ status list also needs `--fetch-status` to be `accepted`.
 | Too late | `--lifetime 30`; scan at once, consent after more than 90 seconds | the wallet refuses the expired request, or `rejected`, `TRANSACTION_EXPIRED`. Between 30 and 90 seconds a response is still taken |
 | Replay | with `--dump`, post a captured response again: `curl --data-binary @captures/ID.response-1.txt https://<public address>/response/ID` | the session page adds `rejected`, `TRANSACTION_ALREADY_USED` |
 | Issuer not registered | trust data that registers another issuer, and with `--dcql` the query the relay printed when the issuer was registered | `incomplete`, `RESPONSE_CREDENTIAL_INCOMPLETE`; the credential says `ISSUER_NOT_TRUSTED` |
-| Revoked SD-JWT VC, if the issuer can revoke | `--fetch-status` | `rejected`; the credential says `STATUS_REVOKED`. Status references in an mdoc are not supported |
+| Revoked credential (SD-JWT VC or mdoc), if the issuer can revoke | `--fetch-status` | `rejected`; the credential says `STATUS_REVOKED` |
 
 ## 7. Capture and replay
 

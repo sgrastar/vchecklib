@@ -403,6 +403,14 @@ def add(g) -> None:
         "verify-status-list-not-a-token", valid, status("incomplete", U, "STATUS_LIST_INVALID"), presentation=ASKED,
         resources=[{"url": TSL_URL, "file": "fixtures/student-id.sdjwt", "age": 60}],
     )
+    verify(
+        "verify-status-list-not-yet-valid", valid, status("incomplete", U, "STATUS_LIST_INVALID"), presentation=ASKED,
+        resources=[{"url": TSL_URL, "file": write("status", "list-1-not-yet-valid.jwt", status_token(nbf=now + 600)), "age": 60}],
+    )
+    verify(
+        "verify-status-list-for-an-audience", valid, status("incomplete", U, "STATUS_LIST_INVALID"), presentation=ASKED,
+        resources=[{"url": TSL_URL, "file": write("status", "list-1-audience.jwt", status_token(aud="https://other-verifier.example")), "age": 60}],
+    )
     verify("verify-status-revoked", with_status("status-revoked.sdjwt", reference(1)), status("rejected", F, "STATUS_REVOKED"), presentation=ASKED, resources=fresh)
     verify("verify-status-suspended", with_status("status-suspended.sdjwt", reference(2)), status("rejected", F, "STATUS_SUSPENDED"), presentation=ASKED, resources=fresh)
     verify("verify-status-application-specific", with_status("status-value-3.sdjwt", reference(3)), status("incomplete", U, "STATUS_VALUE_UNSUPPORTED"), presentation=ASKED, resources=fresh)
@@ -563,6 +571,123 @@ def add(g) -> None:
         dict(outcome("incomplete", issuer_signature=[U, "CERTIFICATE_NOT_ANCHORED"], issuer_trust=[U, "ISSUER_NOT_TRUSTED"]), attributes={}),
         encoding="binary", presentation=session,
     )
+
+    # ---------------- mdoc with a status reference; Status List Tokens in CWT form ----------------
+    def status_cwt(key=g.ISSUER_EC, chain=g.SIGNER_CERT, kid=None, typ="application/statuslist+cwt", tag: int = 18, typ_unprotected: bool = False, **claims) -> bytes:
+        """Token Status List section 5.2: a tagged COSE_Sign1 over a CWT claims set."""
+        header = {1: -7} if typ_unprotected else {1: -7, 16: typ}
+        if chain is not None:
+            header[33] = chain
+        protected = g.cbor(header)
+        body = {2: TSL_URL, 6: now - 3600, 4: now + 86400, 65534: 43200, 65533: {"bits": 2, "lst": zlib.compress(statuses, 9)}}
+        body.update({int(label): value for label, value in claims.items()})
+        payload = g.cbor(body)
+        signature = g.es256_sign(key, g.cbor(["Signature1", protected, b"", payload]))
+        unprotected = {4: kid} if kid is not None else {}
+        if typ_unprotected:
+            unprotected[16] = typ
+        return g.cbor(g.Tag(tag, [protected, unprotected, payload, signature]))
+
+    def cwt_list(name: str, token: bytes) -> list:
+        (root / "status" / name).write_bytes(token)
+        return [{"url": TSL_URL, "file": f"status/{name}", "age": 60}]
+
+    def mdoc_with(name: str, mso_status) -> str:
+        signed = g.mdoc_issuer_signed(x5chain=g.SIGNER_CERT, status=mso_status)
+        (root / "verify" / name).write_bytes(g.cbor(g.device_response(signed, device=g.device_signed())))
+        return f"verify/{name}"
+
+    def mdoc_status(verdict: str, state: str, code: str, **more) -> dict:
+        checks = dict(mdoc_expect["checks"], credential_status=[state, code])
+        return dict(mdoc_expect, verdict=verdict, checks=checks, **more)
+
+    def mdoc_case(case_id: str, file: str, expect: dict, resources: list | None = None) -> None:
+        verify(case_id, file, expect, encoding="binary", presentation=session, **({"resources": resources} if resources else {}))
+
+    in_cwt = cwt_list("list-1.cwt", status_cwt())
+    mdoc_valid = mdoc_with("mdoc-status-valid.cbor", reference(0))
+    mdoc_case("verify-mdoc-status-valid", mdoc_valid, mdoc_status("accepted", P, "STATUS_VALID", requiredResources=[]), in_cwt)
+    mdoc_case("verify-mdoc-status-list-not-supplied", mdoc_valid, mdoc_status("incomplete", U, "STATUS_RESOURCE_REQUIRED", requiredResources=[TSL_URL]))
+    # The form of the list does not follow from the form of the credential.
+    mdoc_case("verify-mdoc-status-jwt-list", mdoc_valid, mdoc_status("accepted", P, "STATUS_VALID"), fresh)
+    mdoc_case("verify-mdoc-status-revoked", mdoc_with("mdoc-status-revoked.cbor", reference(1)), mdoc_status("rejected", F, "STATUS_REVOKED"), in_cwt)
+    mdoc_case("verify-mdoc-status-suspended", mdoc_with("mdoc-status-suspended.cbor", reference(2)), mdoc_status("rejected", F, "STATUS_SUSPENDED"), in_cwt)
+    mdoc_case("verify-mdoc-status-index-out-of-range", mdoc_with("mdoc-status-out-of-range.cbor", reference(16)), mdoc_status("rejected", F, "STATUS_INDEX_OUT_OF_RANGE"), in_cwt)
+    mdoc_case(
+        "verify-mdoc-status-reference-malformed", mdoc_with("mdoc-status-malformed.cbor", reference("1")),
+        mdoc_status("rejected", F, "STATUS_REFERENCE_MALFORMED", requiredResources=[]), in_cwt,
+    )
+    mdoc_case(
+        "verify-mdoc-status-other-mechanism", mdoc_with("mdoc-status-other-mechanism.cbor", {"identifier_list": {"id": b"\x01", "uri": TSL_URL}}),
+        mdoc_status("incomplete", U, "STATUS_METHOD_UNSUPPORTED", requiredResources=[]), in_cwt,
+    )
+    mdoc_case(
+        "verify-mdoc-status-empty", mdoc_with("mdoc-status-empty.cbor", {}),
+        mdoc_status("rejected", F, "STATUS_REFERENCE_MALFORMED", requiredResources=[]), in_cwt,
+    )
+    # The certificate an issuer may put in the reference does not make a list
+    # trusted: a list signed with the key of that certificate, which the trust
+    # store does not register, counts for nothing.
+    other_cert = g.ensure_certificate(g.OTHER_EC, "other-es256-cert")
+    self_signed = cwt_list("list-1-self-signed.cwt", status_cwt(key=g.OTHER_EC, chain=other_cert))
+    with_certificate = {"status_list": {"idx": 0, "uri": TSL_URL, "certificate": other_cert}}
+    mdoc_certificate = mdoc_with("mdoc-status-certificate.cbor", with_certificate)
+    mdoc_case("verify-mdoc-status-list-under-certificate-of-the-reference", mdoc_certificate, mdoc_status("incomplete", U, "STATUS_LIST_SIGNATURE_UNVERIFIED"), self_signed)
+    mdoc_case("verify-mdoc-status-reference-with-certificate", mdoc_certificate, mdoc_status("accepted", P, "STATUS_VALID"), in_cwt)
+
+    # An issuer registered by certificate alone, with no identifier and no key:
+    # the usual registration of an mdoc issuer.
+    by_certificate = write("trust", "local-mdoc-by-certificate.json", json.dumps({
+        "schemaVersion": 1, "packId": "local-mdoc-by-certificate", "version": 1, "issuedAt": "2026-06-01T00:00:00Z",
+        "profiles": profiles,
+        "issuers": [{
+            "id": "example-university-mdoc", "displayName": "Example University (registered)",
+            "certificates": [base64.b64encode(g.ROOT_CERT).decode()],
+            "credentials": [{"format": "mso_mdoc", "type": g.DOC_TYPE, "profile": "student.mdoc"}],
+        }],
+    }, indent=2, ensure_ascii=False))
+
+    def certificate_only(case_id: str, expect: dict, resources: list) -> None:
+        verify(case_id, mdoc_valid, expect, encoding="binary", presentation=session, resources=resources, trustPacks=[], localTrust=[by_certificate])
+
+    # The list verifies through its x5chain and nothing else.
+    certificate_only("verify-mdoc-status-list-by-certificate-chain", mdoc_status("accepted", P, "STATUS_VALID"), in_cwt)
+    # A key that a DID in the list itself encodes is not a registration.
+    other_did = "did:jwk:" + g.b64u(g.j(g.ec_jwk(g.OTHER_EC)))
+    did_signed = [{"url": TSL_URL, "file": write("status", "list-1-unregistered-did.jwt", status_token(key=g.OTHER_EC, kid=other_did + "#0", iss=other_did)), "age": 60}]
+    certificate_only("verify-mdoc-status-list-signed-by-unregistered-did", mdoc_status("incomplete", U, "STATUS_LIST_SIGNATURE_UNVERIFIED"), did_signed)
+
+    def cwt_case(case_id: str, name: str, token: bytes, code: str) -> None:
+        mdoc_case(case_id, mdoc_valid, mdoc_status("incomplete", U, code), cwt_list(name, token))
+
+    cwt_case("verify-status-cwt-other-signer", "list-1-other-signer.cwt", status_cwt(key=g.OTHER_EC), "STATUS_LIST_SIGNATURE_UNVERIFIED")
+    mdoc_case("verify-status-cwt-self-signed-certificate", mdoc_valid, mdoc_status("incomplete", U, "STATUS_LIST_SIGNATURE_UNVERIFIED"), self_signed)
+    cwt_case("verify-status-cwt-mac", "list-1-mac.cwt", status_cwt(tag=17), "STATUS_LIST_SIGNATURE_UNVERIFIED")
+    tampered_cwt = bytearray(status_cwt())
+    tampered_cwt[tampered_cwt.index(zlib.compress(statuses, 9)) + 4] ^= 1
+    cwt_case("verify-status-cwt-tampered", "list-1-tampered.cwt", bytes(tampered_cwt), "STATUS_LIST_SIGNATURE_UNVERIFIED")
+    cwt_case("verify-status-cwt-other-type", "list-1-other-type.cwt", status_cwt(typ="application/cwt"), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-for-another-uri", "list-2.cwt", status_cwt(**{"2": "https://issuer.example.edu/statuslists/2"}), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-dated-in-the-future", "list-1-future.cwt", status_cwt(**{"6": now + 600}), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-lst-as-text", "list-1-lst-text.cwt", status_cwt(**{"65533": {"bits": 2, "lst": g.b64u(zlib.compress(statuses, 9))}}), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-truncated", "list-1-truncated.cwt", status_cwt()[:40], "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-type-unprotected", "list-1-type-unprotected.cwt", status_cwt(typ_unprotected=True), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-expiry-as-text", "list-1-expiry-text.cwt", status_cwt(**{"4": "2027-01-01"}), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-time-to-live-zero", "list-1-ttl-zero.cwt", status_cwt(**{"65534": 0}), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-not-yet-valid", "list-1-not-yet-valid.cwt", status_cwt(**{"5": now + 600}), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-for-an-audience", "list-1-audience.cwt", status_cwt(**{"3": "https://other-verifier.example"}), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-kid-as-text", "list-1-kid-text.cwt", status_cwt(kid="issuer-key-1"), "STATUS_LIST_INVALID")
+    # Tag 18 written in two bytes is the same COSE_Sign1.
+    long_tag = b"\xd8\x12" + status_cwt()[1:]
+    mdoc_case("verify-status-cwt-tag-in-two-bytes", mdoc_valid, mdoc_status("accepted", P, "STATUS_VALID"), cwt_list("list-1-long-tag.cwt", long_tag))
+    # The CWT tag (61) around the message is not allowed for a Status List Token.
+    cwt_case("verify-status-cwt-in-cwt-tag", "list-1-cwt-tag.cwt", b"\xd8\x3d" + status_cwt(), "STATUS_LIST_INVALID")
+    cwt_case("verify-status-cwt-expired", "list-1-expired.cwt", status_cwt(**{"6": now - 200000, "4": now - 100000}), "STATUS_LIST_EXPIRED")
+    stale_list = [dict(in_cwt[0], age=50000)]
+    mdoc_case("verify-status-cwt-stale", mdoc_valid, mdoc_status("incomplete", U, "STATUS_STALE"), stale_list)
+    # An SD-JWT VC whose list comes in CWT form, signed by the registered key the header names.
+    by_key = cwt_list("list-1-kid.cwt", status_cwt(chain=None, kid=g.ISSUER_KID.encode()))
+    verify("verify-status-valid-cwt-list", valid, status("accepted", P, "STATUS_VALID"), presentation=ASKED, resources=by_key)
 
     # ---------------- inputs verify does not decide ----------------
     container = {"checks": {"profile_match": [U, "VERIFY_PRESENTATION_UNSUPPORTED"]}, "verdict": "unsupported"}

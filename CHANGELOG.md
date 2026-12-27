@@ -22,6 +22,30 @@ Roadmap stage 2 (Student Verifier), first part.
 - Credential status: IETF Token Status List (draft 22, JWT) and W3C
   Bitstring Status List v1.0. Lists are fetched by the host through a
   `ResourceResolver` and must be signed by the credential's issuer.
+- Status of an mdoc: the `status.status_list` reference in the
+  MobileSecurityObject (ISO/IEC 18013-5 second edition) is evaluated like
+  that of an SD-JWT VC; before, such a credential ended as `incomplete`
+  (`STATUS_METHOD_UNSUPPORTED`). Status List Tokens are read in CWT form
+  (`application/statuslist+cwt`, COSE_Sign1) as well as in JWT form, for
+  either kind of credential: a host fetches the URL and needs no `Accept`
+  header. 35 fixture cases (326 in all), and an mdoc presentation of an
+  independent wallet that is now `accepted`, with its list in both forms.
+
+### Changed
+
+- A Status List Token is refused (`STATUS_LIST_INVALID`) when it has a
+  not-before time in the future (`nbf`, CWT claim 5) or names an audience,
+  and counts as expired at its expiry time, not one second after.
+- A status list verified with a key that a DID in the token itself encodes
+  no longer counts for an issuer registered without an identifier (by
+  certificate alone): `STATUS_LIST_SIGNATURE_UNVERIFIED`. Before, such a
+  list could state the status of that issuer's credentials.
+- Certificate paths: a signing certificate whose `keyUsage` leaves out
+  `digitalSignature` is refused (`CERTIFICATE_CHAIN_INVALID`), for
+  credentials and status lists alike.
+- A COSE header with more than 64 parameters in a bucket is refused.
+- In a build without the `status` feature no status list URL is reported
+  as required.
 - OpenID4VP 1.0 with DCQL, verifier side: `start_presentation` creates a
   `Transaction` (random nonce and state, a DCQL query that asks only for
   what the policy needs) and the request parameters and URLs;
@@ -73,7 +97,7 @@ Roadmap stage 2 (Student Verifier), first part.
   and the status list token each carrying their signer's certificate in
   `x5c` under an issuer registered by root certificate alone
   (`trust/haip.json`), and for a transaction whose request is fetched with
-  `request_uri_method=post` (106 response cases; 291 in all). End-to-end
+  `request_uri_method=post` (106 response cases; 291 in all at that point). End-to-end
   tests of both paths in the SDK and in the relay example: the test wallet
   answers from the signed request object alone, and no status list is
   fetched for a response with another state, after the deadline, in the

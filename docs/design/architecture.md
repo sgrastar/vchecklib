@@ -255,7 +255,7 @@ every binding runs the same fixture manifest as the Rust tests.
 |---|---|
 | Unit tests in the core | Parsers and canonicalizers against edge cases |
 | Specification vectors | Agreement with examples published in RFC 7515, RFC 8037, RFC 9901 and W3C vc-di-eddsa |
-| Fixture manifest (291 cases, 77 of them for `verify` and 106 OpenID4VP responses; 10 trust packs that must not load) | End-to-end behaviour, including the cases that must not come out as `inspected` or `accepted`, plus invariants on every report |
+| Fixture manifest (326 cases, 112 of them for `verify` and 106 OpenID4VP responses; 10 trust packs that must not load) | End-to-end behaviour, including the cases that must not come out as `inspected` or `accepted`, plus invariants on every report |
 | Same manifest from Swift and through the CLI | Bindings agree with Rust |
 | Feature matrix | Each format builds and passes alone |
 | Dependency gate | No forbidden crate enters a shipped graph |
@@ -300,7 +300,9 @@ input ──► inspect (trust-store keys only, unanchored chains are unknown)
 The core stays I/O-free. `required_resources` returns the status list URLs a
 credential needs; the facade's asynchronous `verify` passes them to the
 host's `ResourceResolver` and calls the core again with the bytes. Without a
-resolver nothing is fetched and the status check stays `unknown`.
+resolver nothing is fetched and the status check stays `unknown`. A plain
+GET is enough: a Token Status List is read in JWT or in CWT form, whichever
+the server sends.
 [Decisions D-16 to D-20](decisions.md) give the reasons;
 [trust packs](../reference/trust-pack.md) describe the data.
 

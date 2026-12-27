@@ -263,8 +263,10 @@ trust-on-first-use of a pack key; executable policy in packs.
 
 ## D-18 Status lists are supplied by the host, signed by the same issuer
 
-**Decision.** `verify` evaluates IETF Token Status List (draft 22, JWT form)
-and W3C Bitstring Status List v1.0 (one bit per entry). The core never
+**Decision.** `verify` evaluates IETF Token Status List (draft 22; the
+reference in a JWT, an SD-JWT or the MSO of an mdoc; the token in JWT or CWT
+form, whichever the host was served) and W3C Bitstring Status List v1.0
+(one bit per entry). The core never
 fetches: `required_resources` names the URLs, the host fetches them and
 passes bytes with a fetch time. A list counts only if it is signed by the
 registration that issued the credential. Freshness is bounded by the list's
@@ -283,8 +285,10 @@ decompresses the lists with an output limit (`max_status_list_bytes`, 4 MiB).
 The GZIP container, including its CRC-32 and length trailer, is parsed in
 the core. Writing DEFLATE ourselves was rejected as needless risk.
 
-**Not done.** CWT status lists, status list aggregation, mdoc status,
-multi-bit Bitstring entries, and a Bitstring list issued by a party other
+**Not done.** Status list aggregation, a Status List Token secured with a
+MAC, the `identifier_list` of an mdoc, the `certificate` an mdoc may carry
+in its reference (the list must be signed by a key, or under a certificate, that the trust
+store registers for the issuer), multi-bit Bitstring entries, and a Bitstring list issued by a party other
 than the credential's issuer.
 
 ## D-19 Student policies read attributes through profiles

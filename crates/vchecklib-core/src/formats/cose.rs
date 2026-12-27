@@ -8,7 +8,11 @@ use crate::report::ReasonCode;
 
 const LABEL_ALG: i128 = 1;
 const LABEL_CRIT: i128 = 2;
+const LABEL_KID: i128 = 4;
+const LABEL_TYP: i128 = 16;
 const LABEL_X5CHAIN: i128 = 33;
+/// Most parameters read from one header bucket.
+const MAX_HEADER_PARAMETERS: usize = 64;
 
 /// Classification of the COSE `alg` header.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -46,6 +50,12 @@ pub(crate) struct Sign1<'a> {
     pub algorithm: CoseAlgorithm,
     /// DER certificates from `x5chain`, leaf first.
     pub x5chain: Vec<&'a [u8]>,
+    /// `typ` (RFC 9596) of the protected header, when it is a text string.
+    pub typ: Option<&'a str>,
+    /// `kid`, from either bucket.
+    pub kid: Option<&'a [u8]>,
+    /// A `kid` is present and is not a byte string.
+    pub kid_is_not_bytes: bool,
     pub payload: Option<&'a [u8]>,
     pub signature: &'a [u8],
 }
@@ -89,6 +99,11 @@ pub(crate) fn parse_sign1<'a>(node: &Node<'a>, limits: &Limits) -> PResult<Sign1
     };
     let unprotected_entries = unprotected.as_map().ok_or_else(|| malformed("unprotected header is not a map"))?;
 
+    // No header in use has more than a handful of parameters; the bound
+    // keeps the comparison of the two buckets below cheap.
+    if protected_entries.len() > MAX_HEADER_PARAMETERS || unprotected_entries.len() > MAX_HEADER_PARAMETERS {
+        return Err(Fail::malformed(ReasonCode::LimitExceeded, "a COSE header has more parameters than are read"));
+    }
     // A label must not occur in both buckets (RFC 9052 section 3).
     for (key, _) in protected_entries {
         if unprotected_entries.iter().any(|(other, _)| other.value == key.value) {
@@ -119,13 +134,17 @@ pub(crate) fn parse_sign1<'a>(node: &Node<'a>, limits: &Limits) -> PResult<Sign1
         Some(node) => x5chain(node, limits)?,
         None => Vec::new(),
     };
+    let typ = protected_map.as_ref().and_then(|m| m.get_int(LABEL_TYP)).and_then(Node::as_text);
+    let kid = protected_map.as_ref().and_then(|m| m.get_int(LABEL_KID)).or_else(|| unprotected.get_int(LABEL_KID));
+    let kid_is_not_bytes = kid.is_some_and(|kid| kid.as_bytes().is_none());
+    let kid = kid.and_then(Node::as_bytes);
     let payload = match &payload.value {
         Cbor::Bytes(bytes) => Some(*bytes),
         Cbor::Null => None,
         _ => return Err(malformed("payload is neither a bstr nor nil")),
     };
     let signature = signature.as_bytes().ok_or_else(|| malformed("signature is not a bstr"))?;
-    Ok(Sign1 { protected: protected_bytes, algorithm, x5chain, payload, signature })
+    Ok(Sign1 { protected: protected_bytes, algorithm, x5chain, typ, kid, kid_is_not_bytes, payload, signature })
 }
 
 /// Public key from a COSE_Key (RFC 9052 section 7), as used for the mdoc

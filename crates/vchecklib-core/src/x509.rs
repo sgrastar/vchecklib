@@ -52,6 +52,8 @@ pub(crate) struct ParsedCertificate {
     ca: Option<Option<u8>>,
     /// keyUsage `keyCertSign`, when the extension is present.
     key_cert_sign: Option<bool>,
+    /// keyUsage `digitalSignature`, when the extension is present.
+    digital_signature: Option<bool>,
     unhandled_critical_extension: bool,
     /// `keyIdentifier` of the authorityKeyIdentifier extension, when it has one.
     pub authority_key_id: Option<Vec<u8>>,
@@ -211,7 +213,8 @@ pub(crate) fn parse(der: &[u8]) -> PResult<ParsedCertificate> {
         signature_algorithm: cert.signature_algorithm().oid.to_string(),
         signature: cert.signature().raw_bytes().to_vec(),
         ca: basic.and_then(|(_, b)| b.ca.then_some(b.path_len_constraint)),
-        key_cert_sign: usage.map(|(_, u)| u.key_cert_sign()),
+        key_cert_sign: usage.as_ref().map(|(_, u)| u.key_cert_sign()),
+        digital_signature: usage.as_ref().map(|(_, u)| u.digital_signature()),
         unhandled_critical_extension,
         // Neither is needed to validate a path, so one that cannot be read
         // is treated as absent instead of making the certificate unusable.
@@ -380,6 +383,15 @@ fn check_path(
     now: i64,
     skew: i64,
 ) -> ChainOutcome {
+    // The key of the first certificate signed a credential, a presentation
+    // or a status list: a keyUsage that leaves digitalSignature out forbids
+    // that (RFC 5280 section 4.2.1.3).
+    if path.first().is_some_and(|leaf| leaf.digital_signature == Some(false)) {
+        return ChainOutcome::Invalid(
+            ReasonCode::CertificateChainInvalid,
+            "the signing certificate lacks the digitalSignature key usage",
+        );
+    }
     // pathLenConstraint counts the intermediate certificates that are not
     // self-issued (RFC 5280 section 4.2.1.9). The leaf is not an intermediate.
     let mut below = 0;
