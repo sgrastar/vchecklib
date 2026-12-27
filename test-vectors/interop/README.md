@@ -59,9 +59,10 @@ wallet posted), `statuslist.jwt`, and the trust data of each run.
 
 Record next to it: the producing software and version, the date, how it was
 obtained, the specification revision it claims to follow, and confirmation
-that it contains no real personal data and may be redistributed. Give the case the time of the response, and
-download a status list the credential names **before** the presentation: a
-token whose `iat` is more than the clock skew (60 seconds) after the time of
-the case is refused, and this issuer dates the token at every download. The
-`age` of the resource is the time of the case minus the time of the
-download.
+that it contains no real personal data and may be redistributed. Give the case the time of the response, and use
+the status list the relay dumped for it (`--fetch-status --dump`), not a
+later download: a token whose `iat` is more than the clock skew (60 seconds)
+after the time of the case is refused, and this issuer dates the token at
+every download. The `age` of the resource is the time of the case minus
+`fetchedAt`. (The samples above were taken before the relay dumped lists;
+their list was downloaded by hand before the runs.)

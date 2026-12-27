@@ -216,21 +216,104 @@ fn encrypted_response_with_status_list() {
         let (page, id) = start(&mut app, &scratch.0);
         let transaction = stored(&scratch.0, &id);
         let taken = send(&mut app, "POST", &format!("/response/{id}"), &answer_with(response, &transaction));
-        (taken.status, body(&send(&mut app, "GET", &page, "")))
+        (taken.status, body(&send(&mut app, "GET", &page, "")), id)
     };
-    let (status, page) = run(Some(status_list), "openid4vp/response-status.txt");
+    let index = |id: &str| scratch.0.join(format!("{id}.response-1.resources.json"));
+    let (status, page, id) = run(Some(status_list), "openid4vp/response-status.txt");
     assert_eq!(status, 200);
     assert!(page.contains("accepted (RESPONSE_SATISFIES_REQUEST)") && page.contains("STATUS_VALID"), "{page}");
-    let (status, page) = run(Some(status_list), "openid4vp/response-status-revoked.txt");
+    // The list that was verified is dumped beside the response, with where
+    // it came from and when: enough to replay the run.
+    let listed: serde_json::Value = serde_json::from_slice(&std::fs::read(index(&id)).unwrap()).unwrap();
+    let file = format!("{id}.response-1.resource-1.bin");
+    assert_eq!(listed, json!([{"url": "https://issuer.example.edu/statuslists/1", "file": file, "fetchedAt": NOW}]));
+    assert_eq!(std::fs::read(scratch.0.join(&file)).unwrap(), fixture("status/list-1.jwt"));
+    #[cfg(unix)]
+    for path in [index(&id), scratch.0.join(&file)] {
+        let mode = std::os::unix::fs::PermissionsExt::mode(&std::fs::metadata(path).unwrap().permissions());
+        assert_eq!(mode & 0o077, 0, "a dumped list is readable by others");
+    }
+    let replayed = replay(&scratch.0, &id, &listed);
+    assert_eq!((replayed.verdict.as_str(), replayed.code.as_str()), ("accepted", "RESPONSE_SATISFIES_REQUEST"));
+
+    let (status, page, id) = run(Some(status_list), "openid4vp/response-status-revoked.txt");
     assert_eq!(status, 200);
     assert!(page.contains("rejected (RESPONSE_CREDENTIAL_REJECTED)") && page.contains("STATUS_REVOKED"), "{page}");
-    // Without `--fetch-status`, and when the fetch fails.
+    assert!(index(&id).exists());
+    // Without `--fetch-status`, and when the fetch fails: nothing to dump.
     for fetch in [None, Some((|_| None) as app::Fetch)] {
-        let (status, page) = run(fetch, "openid4vp/response-status.txt");
+        let (status, page, id) = run(fetch, "openid4vp/response-status.txt");
         assert_eq!(status, 200);
         assert!(page.contains("incomplete (RESPONSE_CREDENTIAL_INCOMPLETE)"), "{page}");
         assert!(page.contains("STATUS_RESOURCE_REQUIRED"), "{page}");
+        assert!(!index(&id).exists());
     }
+}
+
+/// Lists are dumped for the responses whose body is, and never over a file
+/// that is already there.
+#[test]
+fn dumped_status_lists_are_limited() {
+    let scratch = Scratch::new("status-limits");
+    let index = |id: &str, n: usize| scratch.0.join(format!("{id}.response-{n}.resources.json"));
+    // The answer is response 5, then response 6.
+    for (strays, kept) in [(4, true), (5, false)] {
+        let mut app = relay_fetching(&scratch.0, true, false, Some(status_list));
+        let (page, id) = start(&mut app, &scratch.0);
+        for _ in 0..strays {
+            assert_eq!(send(&mut app, "POST", &format!("/response/{id}"), "response=abc").status, 400);
+        }
+        let answer = answer_with("openid4vp/response-status.txt", &stored(&scratch.0, &id));
+        assert_eq!(send(&mut app, "POST", &format!("/response/{id}"), &answer).status, 200);
+        let result = body(&send(&mut app, "GET", &page, ""));
+        assert!(
+            result.contains("accepted (RESPONSE_SATISFIES_REQUEST)") && result.contains("STATUS_VALID"),
+            "{result}"
+        );
+        assert_eq!(index(&id, strays + 1).exists(), kept, "response {}", strays + 1);
+        assert_eq!(scratch.0.join(format!("{id}.response-{}.resource-1.bin", strays + 1)).exists(), kept);
+    }
+    // A file of that name exists: it is left alone and not listed.
+    let mut app = relay_fetching(&scratch.0, true, false, Some(status_list));
+    let (page, id) = start(&mut app, &scratch.0);
+    let taken = scratch.0.join(format!("{id}.response-1.resource-1.bin"));
+    std::fs::write(&taken, b"not a list").unwrap();
+    let answer = answer_with("openid4vp/response-status.txt", &stored(&scratch.0, &id));
+    assert_eq!(send(&mut app, "POST", &format!("/response/{id}"), &answer).status, 200);
+    assert!(body(&send(&mut app, "GET", &page, "")).contains("accepted (RESPONSE_SATISFIES_REQUEST)"));
+    assert_eq!(std::fs::read(&taken).unwrap(), b"not a list");
+    let listed: serde_json::Value = serde_json::from_slice(&std::fs::read(index(&id, 1)).unwrap()).unwrap();
+    assert_eq!(listed, json!([]));
+}
+
+/// What `vchecklib response` does with a dump: the transaction as it was
+/// stored, the body as it arrived, and the lists the index names.
+fn replay(dump: &Path, id: &str, listed: &serde_json::Value) -> vchecklib::ResponseReport {
+    let mut transaction = stored(dump, id);
+    let body = std::fs::read_to_string(dump.join(format!("{id}.response-1.txt"))).unwrap();
+    let resources = listed
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| vchecklib::Resource {
+            url: entry["url"].as_str().unwrap().to_string(),
+            bytes: std::fs::read(dump.join(entry["file"].as_str().unwrap())).unwrap(),
+            fetched_at: entry["fetchedAt"].as_i64().unwrap(),
+        })
+        .collect();
+    let context = vchecklib::VerifyContext { resources, ..Default::default() };
+    // A verifier of its own: nothing of the relay's session is needed.
+    let keys = vchecklib::KnownKey::from_jwk_or_set_json(&text("keys/pack-signer-jwk.json")).unwrap();
+    let trust = vchecklib::load_trust_pack(&fixture("trust/students.pack.jwt"), &keys, None).unwrap();
+    let verifier = Verifier::builder().fixed_time(NOW).trust_store(trust).build().unwrap();
+    verifier
+        .verify_response_blocking(
+            &mut transaction,
+            &vchecklib::ResponseInput::Form(body),
+            &Policy::student_eligibility(),
+            &context,
+        )
+        .unwrap()
 }
 
 #[test]

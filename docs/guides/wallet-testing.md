@@ -186,7 +186,7 @@ $ cargo run -p vchecklib --example relay_server -- \
 | `--endpoint URL` | start of the request link: `openid4vp://` (default), `haip-vp://`, or a wallet's HTTPS address |
 | `--lifetime SECONDS` | how long the request object is served; default 300. A response is taken for 60 seconds longer (the clock skew) |
 | `--fetch-status` | fetch status lists with `curl`. Without it, a credential that names a status list ends as `incomplete` |
-| `--dump DIR` | write every transaction and the first five raw responses of each to `DIR` (step 7) |
+| `--dump DIR` | write every transaction, the first five raw responses of each and the status lists fetched for them to `DIR` (step 7) |
 
 Then:
 
@@ -224,8 +224,11 @@ status list also needs `--fetch-status` to be `accepted`.
 ## 7. Capture and replay
 
 With `--dump DIR` the relay writes `<id>.transaction.json` when a request
-starts and `<id>.response-<n>.txt` for the first five POSTs. The CLI
-evaluates the pair again, offline. Give it the time of the original run,
+starts and `<id>.response-<n>.txt` for the first five POSTs. With
+`--fetch-status` it also writes each status list it fetched for such a
+response, `<id>.response-<n>.resource-<k>.bin`, and an index of them,
+`<id>.response-<n>.resources.json`: the URL, the file and `fetchedAt` of
+each. The CLI evaluates all of it again, offline. Give it the time of the original run,
 `verifiedAt` of the report on the session page, or the transaction will have
 expired:
 
@@ -236,18 +239,30 @@ $ vchecklib response captures/ID.response-1.txt --transaction replay.json \
 ```
 
 `vchecklib response` marks `replay.json` as used when the response belongs
-to it; copy the capture again for another run. Status lists are not
-captured: if the run fetches one, download it yourself and add `--resource URL=FILE` (the CLI names the URL),
-or the replay ends as `incomplete`. Download it **before** the wallet
-answers: a token whose `iat` is more than the clock skew (60 seconds) after
-`--now` is refused (`STATUS_LIST_INVALID`), and some issuers date the token
-at every download. Put `--resource-age SECS` before `--resource` to say how
-long before `--now` you fetched it; without it the list counts as fetched at
-`--now`. This is how to look into a failure without the wallet, and how
+to it; copy the capture again for another run. If the run fetched a status
+list, give the replay the list that was dumped, under the URL and with the
+age the index records. This prints the options, quoted for the shell; `now`
+is the `--now` of the replay:
+
+```console
+$ jq -r --arg now 2026-12-26T09:40:00Z '.[] | ["--resource-age",
+    ((($now | fromdateiso8601) - .fetchedAt) | tostring),
+    "--resource", (.url + "=captures/" + .file)] | @sh' captures/ID.response-1.resources.json
+```
+
+Use the dumped list, not a fresh download: a list fetched later says what is
+true later, and a token whose `iat` is more than the clock skew (60 seconds)
+after `--now` is refused (`STATUS_LIST_INVALID`); some issuers date the
+token at every download. `--resource-age SECS` applies to the `--resource`
+options after it; without it a list counts as fetched at `--now`, which may
+make a list look fresher than it was. Without `--fetch-status` no list is
+fetched, and no list or index is dumped: the replay ends as `incomplete`, as
+the run did, and without `--json` the CLI prints the URL it would need. This is how to look into a failure without the wallet, and how
 to turn a wallet's response into a regression test.
 
-A captured transaction holds the key that decrypts its response, and a
-response holds the presented claims. On Unix the files are readable by you alone;
+A captured transaction holds the key that decrypts its response, a
+response holds the presented claims, and the URL of a status list may
+identify the holder. On Unix the files are readable by you alone;
 delete them when done. To contribute a capture to `test-vectors/interop/`,
 follow its README: synthetic data only, with the wallet and version recorded.
 

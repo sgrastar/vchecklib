@@ -49,7 +49,8 @@ const USAGE: &str = "usage: relay_server --public-url https://HOST --policy NAME
   --endpoint URL            start of the request link; default openid4vp://
   --lifetime SECONDS        how long the wallet may take; default 300
   --fetch-status            fetch status lists with curl (HTTPS only)
-  --dump DIR                write each transaction and raw response to DIR";
+  --dump DIR                write each transaction, raw response and fetched
+                            status list to DIR";
 
 fn main() {
     if let Err(message) = run() {

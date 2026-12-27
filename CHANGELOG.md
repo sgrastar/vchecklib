@@ -59,8 +59,8 @@ Roadmap stage 2 (Student Verifier), first part.
   (`cargo run -p vchecklib --example relay_server`): it starts requests,
   serves the signed request object, verifies the wallet's response and
   shows the report, using only the standard library for HTTP. With `--dump`
-  it captures transactions and responses for replaying with
-  `vchecklib response`. [Testing against a real wallet](docs/guides/wallet-testing.md)
+  it captures transactions, responses and the status lists it fetched for
+  them, for replaying with `vchecklib response`. [Testing against a real wallet](docs/guides/wallet-testing.md)
   is the procedure.
 - **Changed**: with `request_uri_post`, the request URL now also carries
   `client_metadata` without the response encryption key (formats and
