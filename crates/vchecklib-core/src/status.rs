@@ -2,8 +2,8 @@
 //! against a status list the host fetched.
 //!
 //! Two mechanisms are implemented: IETF Token Status List
-//! (draft-ietf-oauth-status-list-22, JWT form) and W3C Bitstring Status List
-//! v1.0. The core never fetches anything: it names the URL it needs and
+//! (draft-ietf-oauth-status-list-22, JWT and CWT form) and W3C Bitstring
+//! Status List v1.0. The core never fetches anything: it names the URL it needs and
 //! evaluates the bytes it is given.
 
 use serde_json::Value;
@@ -25,7 +25,7 @@ pub(crate) struct BitstringEntry {
 /// The status reference found in a credential.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum StatusRef {
-    /// `status.status_list` of a JWT or SD-JWT.
+    /// `status.status_list` of a JWT, an SD-JWT or the MSO of an mdoc.
     TokenStatusList { uri: String, index: u64 },
     /// `credentialStatus` entries of type `BitstringStatusListEntry` that
     /// state revocation or suspension.
@@ -96,8 +96,12 @@ impl StatusRef {
         }
     }
 
-    /// URLs of the status lists this reference needs.
+    /// URLs of the status lists this reference needs: none in a build that
+    /// evaluates no list, so that nothing is fetched for nothing.
     pub fn urls(&self) -> Vec<&str> {
+        if !cfg!(feature = "status") {
+            return Vec::new();
+        }
         match self {
             StatusRef::TokenStatusList { uri, .. } => vec![uri.as_str()],
             StatusRef::Bitstring(entries) => {
@@ -282,7 +286,9 @@ mod tests {
         let StatusRef::Bitstring(entries) = StatusRef::from_credential_status(&both) else { panic!() };
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].index, 94567);
-        assert_eq!(StatusRef::from_credential_status(&both).urls(), vec!["https://issuer.example/list"]);
+        // Nothing is asked for in a build that evaluates no list.
+        let wanted = if cfg!(feature = "status") { vec!["https://issuer.example/list"] } else { Vec::new() };
+        assert_eq!(StatusRef::from_credential_status(&both).urls(), wanted);
         // The index is a string, in canonical decimal.
         for bad in [json!(5), json!("05"), json!("-1"), json!("")] {
             assert!(matches!(StatusRef::from_credential_status(&entry("revocation", bad)), StatusRef::Malformed(_)));

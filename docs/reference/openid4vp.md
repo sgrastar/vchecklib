@@ -420,11 +420,11 @@ Wallet v3.15.1, an unofficial development wallet running in a debug mode,
 are recorded in [test-vectors/interop](../../test-vectors/interop/README.md)
 and replayed by the tests: signed requests (`x509_hash:`) fetched with GET
 and with POST, encrypted and unencrypted responses, a revoked credential, a
-denied request, an issuer whose certificate is not registered, and an mdoc. The SD-JWT VC cases end
+denied request, an issuer whose certificate is not registered, and an mdoc. The cases end
 as the [test procedure](../guides/wallet-testing.md) expects. The mdoc PID
-passes every cryptographic check, including the session transcript, and ends
-as `incomplete`: it carries a status reference, and a status reference in an
-mdoc is not evaluated. That wallet did not enforce trust in the verifier's
+is accepted: every cryptographic check passes, including the session
+transcript, and the status list its MSO refers to says it is valid, in JWT
+and in CWT form. That wallet did not enforce trust in the verifier's
 certificate; no wallet that does has been tested, and no conformance suite.
 
 Known open points for HAIP:

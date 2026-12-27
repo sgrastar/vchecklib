@@ -5955,6 +5955,90 @@
       }
     },
     {
+      "id": "verify-status-list-not-yet-valid",
+      "file": "verify/status-valid.sdjwt",
+      "encoding": "text",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "nonce": "n-0S6_WzA2Mj",
+        "audience": "https://verifier.example.org"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-not-yet-valid.jwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ]
+        }
+      }
+    },
+    {
+      "id": "verify-status-list-for-an-audience",
+      "file": "verify/status-valid.sdjwt",
+      "encoding": "text",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "nonce": "n-0S6_WzA2Mj",
+        "audience": "https://verifier.example.org"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-audience.jwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ]
+        }
+      }
+    },
+    {
       "id": "verify-status-revoked",
       "file": "verify/status-revoked.sdjwt",
       "encoding": "text",
@@ -7479,6 +7563,2414 @@
           ]
         },
         "attributes": {}
+      }
+    },
+    {
+      "id": "verify-mdoc-status-valid",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        },
+        "requiredResources": []
+      }
+    },
+    {
+      "id": "verify-mdoc-status-list-not-supplied",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_RESOURCE_REQUIRED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        },
+        "requiredResources": [
+          "https://issuer.example.edu/statuslists/1"
+        ]
+      }
+    },
+    {
+      "id": "verify-mdoc-status-jwt-list",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.jwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-mdoc-status-revoked",
+      "file": "verify/mdoc-status-revoked.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "failed",
+            "STATUS_REVOKED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-mdoc-status-suspended",
+      "file": "verify/mdoc-status-suspended.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "failed",
+            "STATUS_SUSPENDED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-mdoc-status-index-out-of-range",
+      "file": "verify/mdoc-status-out-of-range.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "failed",
+            "STATUS_INDEX_OUT_OF_RANGE"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-mdoc-status-reference-malformed",
+      "file": "verify/mdoc-status-malformed.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "failed",
+            "STATUS_REFERENCE_MALFORMED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        },
+        "requiredResources": []
+      }
+    },
+    {
+      "id": "verify-mdoc-status-other-mechanism",
+      "file": "verify/mdoc-status-other-mechanism.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_METHOD_UNSUPPORTED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        },
+        "requiredResources": []
+      }
+    },
+    {
+      "id": "verify-mdoc-status-empty",
+      "file": "verify/mdoc-status-empty.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "rejected",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "failed",
+            "STATUS_REFERENCE_MALFORMED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        },
+        "requiredResources": []
+      }
+    },
+    {
+      "id": "verify-mdoc-status-list-under-certificate-of-the-reference",
+      "file": "verify/mdoc-status-certificate.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-self-signed.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_SIGNATURE_UNVERIFIED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-mdoc-status-reference-with-certificate",
+      "file": "verify/mdoc-status-certificate.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-mdoc-status-list-by-certificate-chain",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 60
+        }
+      ],
+      "localTrust": [
+        "trust/local-mdoc-by-certificate.json"
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-mdoc-status-list-signed-by-unregistered-did",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-unregistered-did.jwt",
+          "age": 60
+        }
+      ],
+      "localTrust": [
+        "trust/local-mdoc-by-certificate.json"
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_SIGNATURE_UNVERIFIED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-other-signer",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-other-signer.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_SIGNATURE_UNVERIFIED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-self-signed-certificate",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-self-signed.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_SIGNATURE_UNVERIFIED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-mac",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-mac.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_SIGNATURE_UNVERIFIED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-tampered",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-tampered.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_SIGNATURE_UNVERIFIED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-other-type",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-other-type.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-for-another-uri",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-2.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-dated-in-the-future",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-future.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-lst-as-text",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-lst-text.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-truncated",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-truncated.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-type-unprotected",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-type-unprotected.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-expiry-as-text",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-expiry-text.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-time-to-live-zero",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-ttl-zero.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-not-yet-valid",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-not-yet-valid.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-for-an-audience",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-audience.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-kid-as-text",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-kid-text.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-certificate-unprotected",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-chain-unprotected.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-type-as-content-format",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-content-format.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-other-content-format",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-other-content-format.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-kid-not-text",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-kid-binary.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-tag-in-two-bytes",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-long-tag.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-in-cwt-tag",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-cwt-tag.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_INVALID"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-expired",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-expired.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_LIST_EXPIRED"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-cwt-stale",
+      "file": "verify/mdoc-status-valid.cbor",
+      "encoding": "binary",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "sessionTranscript": "fixtures/session-transcript.cbor"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1.cwt",
+          "age": 50000
+        }
+      ],
+      "expect": {
+        "verdict": "incomplete",
+        "checks": {
+          "issuer_signature": [
+            "passed",
+            "SIGNATURE_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ],
+          "holder_binding": [
+            "passed",
+            "HOLDER_PROOF_VALID"
+          ],
+          "presentation_binding": [
+            "passed",
+            "PRESENTATION_BINDING_VALID"
+          ],
+          "profile_match": [
+            "passed",
+            "QUALIFICATION_MATCH"
+          ],
+          "credential_status": [
+            "unknown",
+            "STATUS_STALE"
+          ]
+        },
+        "format": "mso_mdoc",
+        "keySource": "trusted_certificate",
+        "issuerName": "Example University (registered)",
+        "issuerNameSource": "trusted_registry",
+        "attributes": {
+          "studentEligibility": true,
+          "fullName": "山田 花子",
+          "validUntil": "2027-03-31"
+        }
+      }
+    },
+    {
+      "id": "verify-status-valid-cwt-list",
+      "file": "verify/status-valid.sdjwt",
+      "encoding": "text",
+      "operation": "verify",
+      "policy": {
+        "id": "student.eligibility"
+      },
+      "trustPacks": [
+        {
+          "file": "trust/students.pack.jwt",
+          "keys": [
+            "keys/pack-signer-jwk.json"
+          ],
+          "minVersion": 7
+        }
+      ],
+      "presentation": {
+        "nonce": "n-0S6_WzA2Mj",
+        "audience": "https://verifier.example.org"
+      },
+      "resources": [
+        {
+          "url": "https://issuer.example.edu/statuslists/1",
+          "file": "status/list-1-kid.cwt",
+          "age": 60
+        }
+      ],
+      "expect": {
+        "verdict": "accepted",
+        "checks": {
+          "credential_status": [
+            "passed",
+            "STATUS_VALID"
+          ],
+          "issuer_trust": [
+            "passed",
+            "ISSUER_TRUSTED"
+          ]
+        }
       }
     },
     {

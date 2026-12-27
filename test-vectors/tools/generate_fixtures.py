@@ -408,8 +408,10 @@ def mdoc_issuer_signed(
     sign_with: Path = ISSUER_EC,
     x5chain=ISSUER_CERT,
     only: set | None = None,
+    status: dict | None = None,
 ) -> dict:
-    """`only`: the data elements the holder discloses; the MSO covers all of them."""
+    """`only`: the data elements the holder discloses; the MSO covers all of them.
+    `status`: the Status structure of the MSO (ISO/IEC 18013-5 second edition)."""
     elements = [
         ("institution", "Example University"),
         ("student_eligibility", True),
@@ -445,6 +447,8 @@ def mdoc_issuer_signed(
             "validUntil": Tag(0, valid_until),
         },
     }
+    if status is not None:
+        mso["status"] = status
     payload = cbor(Tag(24, cbor(mso)))
     protected = cbor({1: -7})
     signature = es256_sign(sign_with, cbor(["Signature1", protected, b"", payload]))

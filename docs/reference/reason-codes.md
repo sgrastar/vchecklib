@@ -151,7 +151,7 @@ This release defines 146 codes.
 | `STATUS_LIST_EXPIRED` | credential_status | unknown | The supplied list has expired. |
 | `STATUS_LIST_INVALID` | credential_status | unknown | The supplied resource is not a usable status list: wrong type, for another URI or purpose, undecodable, too large, or shorter than the specification allows. |
 | `STATUS_LIST_SIGNATURE_UNVERIFIED` | credential_status | unknown | The list is not signed by the trusted issuer of the credential. |
-| `STATUS_METHOD_UNSUPPORTED` | credential_status | unknown | A status mechanism that is not evaluated: another mechanism, an mdoc status, a multi-bit Bitstring entry, or a list that is not at an `https` URL. |
+| `STATUS_METHOD_UNSUPPORTED` | credential_status | unknown | A status mechanism that is not evaluated: another mechanism (such as the identifier list of an mdoc), a multi-bit Bitstring entry, or a list that is not at an `https` URL. |
 | `STATUS_VALUE_UNSUPPORTED` | credential_status | unknown | The list states an application-specific or unregistered status value. |
 | `STATUS_REQUIRES_TRUSTED_ISSUER` | credential_status | unknown | The issuer is not trusted, so its status list was not consulted. |
 

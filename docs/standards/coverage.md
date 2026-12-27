@@ -84,7 +84,7 @@ Digests: SHA-256, SHA-384, SHA-512.
 | Device key `alg` and `key_ops` (COSE_Key) | enforced: a key restricted to another algorithm or without `verify` fails (`KEY_ALGORITHM_MISMATCH`) |
 | Device-signed data elements, `keyAuthorizations` | not reported, not enforced |
 | Device engagement, session encryption, BLE/NFC retrieval | not implemented |
-| MSO `status` (revocation) | reference detected, not retrieved |
+| MSO `status` (ISO/IEC 18013-5 second edition) | `status_list` is evaluated by `verify` (see credential status); `identifier_list` is not (`STATUS_METHOD_UNSUPPORTED`) |
 | Indefinite-length CBOR | rejected |
 | ISO/IEC 18013-7, ISO/IEC 23220 profiles | not implemented |
 
@@ -148,6 +148,7 @@ none of them is then `unknown / CERTIFICATE_NOT_ANCHORED`.
 | Signatures: ECDSA P-256 with SHA-256, ECDSA P-384 with SHA-384, Ed25519, RSA PKCS #1 v1.5 with SHA-256 | supported; others give `CERTIFICATE_CHAIN_UNSUPPORTED` |
 | Validity period of every certificate on the path, with clock skew | supported |
 | `basicConstraints` (CA, `pathLenConstraint`, not counting self-issued certificates), `keyUsage` `keyCertSign` | enforced for every issuing certificate, the anchor included |
+| `keyUsage` of the signing certificate | when present it must include `digitalSignature` (`CERTIFICATE_CHAIN_INVALID`). `extKeyUsage` is not evaluated |
 | A trust anchor that is the signer certificate itself (pinning) | supported |
 | Other critical extensions | `extKeyUsage` and alternative names are tolerated without being evaluated; any other critical extension, on the path or on the anchor, gives `CERTIFICATE_CHAIN_UNSUPPORTED` |
 | Revocation (CRL, OCSP), name constraints, certificate policies | not performed |
@@ -158,21 +159,23 @@ none of them is then `unknown / CERTIFICATE_NOT_ANCHORED`.
 
 | Specification | Revision | Status |
 |---|---|---|
-| IETF Token Status List | draft-ietf-oauth-status-list-22 (not yet an RFC) | JWT form implemented |
+| IETF Token Status List | draft-ietf-oauth-status-list-22 (not yet an RFC) | implemented, token in JWT and in CWT form |
 | W3C Bitstring Status List | v1.0 Recommendation (2025-05-15) | implemented for one-bit entries |
 
 | Feature | Status |
 |---|---|
-| `status.status_list` reference (`idx`, `uri`) in SD-JWT VC and in JWT-secured W3C credentials | implemented. A JWT credential that also has `credentialStatus` is `STATUS_METHOD_UNSUPPORTED` |
+| `status.status_list` reference (`idx`, `uri`) in SD-JWT VC, in JWT-secured W3C credentials and in the MSO of an mdoc | implemented; the `uri` must start with `https://` and is not otherwise checked against RFC 3986. A JWT credential that also has `credentialStatus` is `STATUS_METHOD_UNSUPPORTED` |
 | More than 8 status entries in one credential | not evaluated (`STATUS_METHOD_UNSUPPORTED`) |
-| Status List Token: `typ: statuslist+jwt`, `sub` equals `uri`, `iat`, `exp`, `ttl` | implemented; signature must verify with the trusted issuer's keys |
+| Status List Token as JWT: `typ: statuslist+jwt`, `sub` equals `uri`, `iat`, `exp`, `nbf`, `ttl` | implemented; the signature must verify with a key registered for the issuer, a key under a certificate registered for it, or the key of the DID it is registered as. A token that names an audience (`aud`) is `STATUS_LIST_INVALID` |
+| Status List Token as CWT: tagged COSE_Sign1, `typ` (16) `application/statuslist+cwt`, claims 2, 6, 4, 5, 65534 and 65533 | implemented, with the `mdoc` feature; same signature rule, by `x5chain`, which must be in the protected header, or by a registered key (`kid`, a byte string). `typ` is the media type or the CoAP Content-Format 279. COSE_Mac0 is `STATUS_LIST_SIGNATURE_UNVERIFIED`; the CWT tag (61) around the message, a `typ` outside the protected header, dates with fractions and an audience (claim 3) are `STATUS_LIST_INVALID` |
+| Form of the token and form of the credential | independent: either form is read for either credential, told apart by the first byte (a CBOR tag or not) |
 | `bits` 1, 2, 4, 8; ZLIB-compressed `lst`; values VALID, INVALID, SUSPENDED | implemented; other values are `STATUS_VALUE_UNSUPPORTED` |
-| Status List Token as CWT, `aggregation_uri`, issuer-distributed historical lists | not implemented |
+| `aggregation_uri`, issuer-distributed historical lists | not implemented |
 | `BitstringStatusListEntry` with `statusPurpose` `revocation` or `suspension` | implemented; `refresh` and `message` are ignored |
-| `BitstringStatusListCredential` secured as VC-JOSE or Data Integrity (`eddsa-jcs-2022`), `encodedList` (multibase `u`, GZIP), minimum 131,072 entries, purpose match, `validUntil`, `ttl` | implemented; the list must be issued by the credential's issuer |
+| `BitstringStatusListCredential` secured as VC-JOSE or Data Integrity (`eddsa-jcs-2022`), `encodedList` (multibase `u`, GZIP), minimum 131,072 entries, purpose match, `validUntil`, `ttl` | implemented; the list must be issued by the credential's issuer and be a W3C credential. `aud` of a list secured as a JWT is not checked |
 | `statusSize` greater than 1, `statusMessage` | not implemented (`STATUS_METHOD_UNSUPPORTED`) |
 | Check that the list credential `id` equals `statusListCredential` | not implemented |
-| mdoc status (ISO/IEC 18013-5 second edition `status` in the MSO) | not evaluated (`STATUS_METHOD_UNSUPPORTED`) |
+| mdoc: `certificate` in `status_list`, `identifier_list` | the certificate is ignored (the list must be signed as any other: with a key registered for the issuer or under a certificate registered for it); an identifier list is not evaluated (`STATUS_METHOD_UNSUPPORTED`) |
 | X.509 certificate revocation (CRL, OCSP) | not implemented |
 | Fetching | by the host only; `https` URLs only |
 

@@ -913,9 +913,9 @@ fn interop_response_cases() {
     let root = root();
     let manifest: Value = serde_json::from_slice(&std::fs::read(root.join("interop/manifest.json")).unwrap()).unwrap();
     let cases = manifest["cases"].as_array().unwrap();
-    assert!(cases.len() >= 8, "interop manifest has unexpectedly few cases");
+    assert!(cases.len() >= 10, "interop manifest has unexpectedly few cases");
     let fetching = cases.iter().filter(|case| case["expect"]["resourcesToFetch"] != serde_json::json!([])).count();
-    assert!(fetching >= 4, "interop cases that name a status list");
+    assert!(fetching >= 7, "interop cases that name a status list");
     let mut failures = Vec::new();
     for case in cases {
         assert_eq!(case["operation"], "response", "{}", case["id"]);

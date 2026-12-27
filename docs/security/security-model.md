@@ -110,7 +110,17 @@ Things to get right as the caller:
   constraints, policy processing or IACA profile checks. Without a trust
   anchor an embedded certificate proves nothing about identity.
 - Status is evaluated by `verify` only, from lists the host fetches. No
-  certificate revocation, no mdoc status, no CWT status lists.
+  certificate revocation. The certificate an mdoc may name in its status
+  reference is ignored: a list counts only when signed by a key or under a
+  certificate registered for the issuer. `extKeyUsage` of a signing
+  certificate is not evaluated.
+- A status list is attributed by its signature, not by the issuer it
+  names: the specification lets another party issue the list, and a real
+  issuer was seen to sign lists under a name other than the one in its
+  credentials. Whoever holds a certificate under a certificate registered
+  for an issuer can therefore sign that issuer's status lists. When a root
+  is shared by several issuers, register the issuing CA or the signer
+  certificate of each, not the root.
 - `verify` takes one credential; W3C presentations are not verified against
   a policy.
 - OpenID4VP: replay protection depends on the host storing the used

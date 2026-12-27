@@ -106,7 +106,9 @@ manifest expectations do not change.
 - The mdoc fixtures follow the structures of ISO/IEC 18013-5 as understood
   by this project. They have not been cross-checked with another mdoc
   implementation. One mdoc presentation of an independent wallet is in
-  `interop/`; its signatures, digests and session transcript verify.
+  `interop/`; its signatures, digests, session transcript and status
+  reference verify, the latter against that issuer's list in JWT and in CWT
+  form.
 - No fixture comes from a production wallet or issuer. `interop/` holds
   seven responses (six presentations and one denial) of one independent
   development wallet.

@@ -428,8 +428,154 @@
   },
   {
    "id": "interop-eudi-dev-mdoc",
-   "description": "mdoc PID; every cryptographic check passes, and the status reference in the MSO is not evaluated",
-   "nowUnix": 1798341597,
+   "description": "mdoc PID with a status reference in the MSO; the status list as the relay fetched and dumped it (JWT form)",
+   "nowUnix": 1798355278,
+   "file": "interop/eudi-dev-wallet/response-mdoc.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-mdoc.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [
+    {
+     "url": "https://eudi-test.dev/api/statuslist",
+     "file": "interop/eudi-dev-wallet/statuslist-mdoc.jwt",
+     "age": 0
+    }
+   ],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust-mdoc.json"
+   ],
+   "expect": {
+    "verdict": "accepted",
+    "code": "RESPONSE_SATISFIES_REQUEST",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "accepted",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "eu.europa.ec.eudi.pid.1/issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "disclosed_claims_integrity": [
+        "passed",
+        "DIGESTS_VALID"
+       ],
+       "issuer_trust": [
+        "passed",
+        "ISSUER_TRUSTED"
+       ],
+       "credential_status": [
+        "passed",
+        "STATUS_VALID"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ],
+       "profile_match": [
+        "passed",
+        "QUALIFICATION_MATCH"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": [
+     "https://eudi-test.dev/api/statuslist"
+    ]
+   }
+  },
+  {
+   "id": "interop-eudi-dev-mdoc-cwt-status-list",
+   "description": "the same response; the status list in CWT form, downloaded 13 seconds earlier with Accept: application/statuslist+cwt",
+   "nowUnix": 1798355278,
+   "file": "interop/eudi-dev-wallet/response-mdoc.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-mdoc.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [
+    {
+     "url": "https://eudi-test.dev/api/statuslist",
+     "file": "interop/eudi-dev-wallet/statuslist-mdoc.cwt",
+     "age": 13
+    }
+   ],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust-mdoc.json"
+   ],
+   "expect": {
+    "verdict": "accepted",
+    "code": "RESPONSE_SATISFIES_REQUEST",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "accepted",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "eu.europa.ec.eudi.pid.1/issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "disclosed_claims_integrity": [
+        "passed",
+        "DIGESTS_VALID"
+       ],
+       "issuer_trust": [
+        "passed",
+        "ISSUER_TRUSTED"
+       ],
+       "credential_status": [
+        "passed",
+        "STATUS_VALID"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ],
+       "profile_match": [
+        "passed",
+        "QUALIFICATION_MATCH"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": [
+     "https://eudi-test.dev/api/statuslist"
+    ]
+   }
+  },
+  {
+   "id": "interop-eudi-dev-mdoc-status-list-not-supplied",
+   "description": "the same response without the status list: every cryptographic check passes and the status is unknown",
+   "nowUnix": 1798355278,
    "file": "interop/eudi-dev-wallet/response-mdoc.txt",
    "encoding": "text",
    "operation": "response",
@@ -469,7 +615,7 @@
        ],
        "credential_status": [
         "unknown",
-        "STATUS_METHOD_UNSUPPORTED"
+        "STATUS_RESOURCE_REQUIRED"
        ],
        "presentation_binding": [
         "passed",
@@ -487,8 +633,12 @@
      }
     ],
     "transactionUsed": true,
-    "requiredResources": [],
-    "resourcesToFetch": []
+    "requiredResources": [
+     "https://eudi-test.dev/api/statuslist"
+    ],
+    "resourcesToFetch": [
+     "https://eudi-test.dev/api/statuslist"
+    ]
    }
   }
  ]

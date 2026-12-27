@@ -85,7 +85,7 @@ struct Mso<'a> {
     value_digests: &'a Node<'a>,
     validity: Validity,
     validity_malformed: bool,
-    has_status: bool,
+    status: Option<crate::status::StatusRef>,
 }
 
 fn parse_mso<'a>(mso: &'a Node<'a>) -> PResult<Mso<'a>> {
@@ -127,8 +127,31 @@ fn parse_mso<'a>(mso: &'a Node<'a>) -> PResult<Mso<'a>> {
         validity: Validity { issued_at: signed, not_before: valid_from, expires_at: valid_until },
         // All three are mandatory in ValidityInfo.
         validity_malformed: signed.is_none() || valid_from.is_none() || valid_until.is_none(),
-        has_status: mso.get("status").is_some(),
+        status: mso.get("status").map(status_reference),
     })
+}
+
+/// The `Status` structure of an MSO (ISO/IEC 18013-5 second edition; Token
+/// Status List section 6.3). The `certificate` an issuer may add to
+/// `status_list` is not used: the list has to be signed by a key or under a
+/// certificate that the trust store registers for the issuer.
+fn status_reference(status: &Node<'_>) -> crate::status::StatusRef {
+    use crate::status::StatusRef;
+    // A map of at least one mechanism, each named by a text string.
+    let named = |entries: &[(Node<'_>, Node<'_>)]| {
+        !entries.is_empty() && entries.iter().all(|(key, _)| key.as_text().is_some())
+    };
+    if !status.as_map().is_some_and(named) {
+        return StatusRef::Malformed("the MSO status is not a map of named status mechanisms");
+    }
+    let Some(list) = status.get("status_list") else {
+        return StatusRef::Unsupported("the MSO status uses a mechanism other than status_list");
+    };
+    let index = list.get("idx").and_then(Node::as_int).and_then(|idx| u64::try_from(idx).ok());
+    match (index, list.get("uri").and_then(Node::as_text)) {
+        (Some(index), Some(uri)) => StatusRef::TokenStatusList { uri: uri.to_string(), index },
+        _ => StatusRef::Malformed("status_list needs an unsigned integer idx and a text string uri"),
+    }
 }
 
 struct Element<'a> {
@@ -310,11 +333,7 @@ fn document(
     };
 
     common::record_time(ctx, b, mso.validity, mso.validity_malformed);
-    common::record_status(
-        b,
-        mso.has_status
-            .then_some(crate::status::StatusRef::Unsupported("status references in an mdoc are not evaluated")),
-    );
+    common::record_status(b, mso.status);
 
     // Device authentication (section 9.1.3) is bound to the session.
     if let Some(device_signed) = device_signed {
