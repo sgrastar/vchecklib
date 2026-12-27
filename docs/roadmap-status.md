@@ -16,7 +16,7 @@ Last updated for version 0.1.0 (unreleased).
 | JOSE and CBOR foundations | done | `jose/`, `formats/cbor.rs`, `formats/cose.rs` |
 | UniFFI basis for Swift and Kotlin | done; Swift complete, Kotlin bindings compiled and run on the JVM against the shared fixtures (`scripts/check-kotlin.sh`), not packaged | `crates/vchecklib-ffi`, [FFI contract](design/ffi-contract.md) |
 | Fixtures | done: 4 specifications' published vectors, 330 own cases, 10 cases from 7 responses of an independent wallet | `test-vectors/` |
-| CI | workflow written, **not yet run** (the project is not in a Git repository) | `.github/workflows/ci.yml`, `scripts/check.sh` |
+| CI | done: runs on every pull request and on pushes to `develop` and `main` (Rust on Linux and macOS, the Swift package and Apple targets) | `.github/workflows/ci.yml`, `scripts/check.sh` |
 
 ## Stage 1: Universal Inspector
 
@@ -36,8 +36,8 @@ Last updated for version 0.1.0 (unreleased).
 
 Completion condition of stage 1 in the specification: "standards coverage is
 documented; positive and negative examples; Rust and Swift SDK quickstarts
-are public". The first two are met. The quickstarts are written and tested;
-they become *public* when the repository and packages are published.
+are public". The first two are met. The quickstarts are written and tested, and the repository is
+public; the packages are not published yet.
 
 ## Deviations from the specification
 
@@ -57,13 +57,13 @@ they become *public* when the repository and packages are published.
 |---|---|
 | `verify` with policies; verdicts `accepted` and `incomplete` | done: `student.eligibility`, `student.institution`, `student.person` (D-16, D-19) |
 | Trust Pack | done: signed packs, rollback protection, expiry, local trust data ([format](reference/trust-pack.md), D-17) |
-| Status | done: IETF Token Status List (draft 22, JWT) and W3C Bitstring Status List v1.0, fetched by the host (D-18) |
+| Status | done: IETF Token Status List (draft 22; the reference in an SD-JWT VC, a JWT credential or an mdoc; the list as a JWT or a CWT) and W3C Bitstring Status List v1.0, fetched by the host (D-18) |
 | Student profile | done: attribute mapping per issuer and credential type, in the trust pack |
 | Host resource resolver | done: `ResourceResolver` in Rust and Swift; the CLI takes files |
 | Exposure | done: Rust, CLI (`verify`), FFI, Swift |
 | Own OpenID4VP / DCQL | done with SD-JWT VC and mdoc: request, transaction, response verification, replay rejection; encrypted responses (`direct_post.jwt`) and signed request objects with `x509_hash` for HAIP wallets ([OpenID4VP](reference/openid4vp.md)). `trusted_authorities` of type `aki` is written and checked. **Not done**: W3C formats in a response, other `trusted_authorities` types, a test against a wallet that enforces trust in the verifier (one development wallet has been tested: see open item 12) |
 | QR and Gateway | **not done**: the reference app and the Gateway are outside the "SDK and CLI" scope chosen so far. A relay exists as an example for interoperability tests (`crates/vchecklib/examples/relay_server`, [guide](guides/wallet-testing.md)); it is a test tool, not the Gateway |
-| Acceptance criteria AC-01 to AC-13 | **not assessed** one by one against the specification; to be done when the stage is complete |
+| Acceptance criteria AC-01 to AC-13 | compared once with the specification, before OpenID4VP was built, and the gaps inside the SDK found then were closed. **Not repeated** since; to be done again when the stage is complete |
 
 `verify` currently takes one credential: an SD-JWT VC (with or without Key
 Binding), an mdoc response with one document, or a single W3C credential.
@@ -73,9 +73,9 @@ evaluates each. W3C presentations are still not verified against a policy
 
 ## Deferred
 
-- OpenID4VP: signed request objects, encrypted responses, the Digital
-  Credentials API, `transaction_data`. mdoc MAC authentication, proximity
-  transports.
+- OpenID4VP: the Digital Credentials API, `transaction_data`, W3C formats
+  in a response, `trusted_authorities` of types other than `aki`. mdoc MAC
+  authentication, proximity transports.
 - Trust: JWT VC Issuer Metadata, `did:web`, external trust lists, revocation
   of certificates, the IACA profile.
 - Status: status list aggregation, status lists secured with a MAC, the
@@ -108,10 +108,10 @@ expensive after the first release.
 | 15 | **Known keys and issuers.** | A `KnownKey` can be scoped to an issuer, but unscoped keys remain the default for a short quickstart. Should scoping become mandatory? Related: mdoc has no issuer identifier to scope by |
 | 16 | **VC 1.1 `sub` / `jti` mapping.** | Not applied. Decide whether to map or to cross-check them |
 | 17 | **Unanchored chain when trust anchors are configured.** | Decided: `unknown / CERTIFICATE_NOT_ANCHORED` (D-13) |
-| 18 | **X.509 depth.** | No revocation, name constraints or IACA profile. Trust packs carry root or pinned certificates only |
+| 18 | **X.509 depth.** | No revocation, name constraints or IACA profile, and `extKeyUsage` is not evaluated. Trust packs carry root or pinned certificates only |
 | 19 | **Token Status List draft tracking.** | Pinned to draft 22, which is not yet an RFC. Same question as 3 |
 | 20 | **Who signs trust packs, and how are signer keys rotated?** | Out of scope of the library: the caller supplies signer keys. A real deployment needs an operator and a rotation procedure |
-| 21 | **Status list issuer.** | A list must be signed by the registration that issued the credential. Bitstring allows a separate status issuer; supporting it needs a way to register one |
+| 21 | **Status list issuer.** | A list must be signed by the registration that issued the credential: by one of its keys or under one of its certificates. The issuer a Token Status List names is not compared, so with a root shared by several issuers any of them can sign for the others; the advice is to register the issuing CA or signer of each. Both specifications allow a separate status issuer; supporting one, or telling issuers under a shared root apart, needs a way to register status signers |
 | 22 | **Bitstring list identity.** | The list credential's `id` is not compared with `statusListCredential`. Should a mismatch be `STATUS_LIST_INVALID`? |
 | 23 | **Definition of "student" attributes.** | Attribute names (`studentEligibility`, `validUntil`, `fullName`, `portrait`) and the rule that the credential's own expiry is a sufficient validity basis are this implementation's choice |
 | 24 | **Human check evidence.** | `student.person` trusts the caller's boolean. Should the report carry who confirmed and when? |
