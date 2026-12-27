@@ -1,0 +1,495 @@
+{
+ "schema": 1,
+ "description": "Responses captured from independent wallets, each replayed against its stored transaction at the time of the run. Same case format as ../manifest.json, with a time per case and `resourcesToFetch`: what the response asks for before any resource is supplied. See README.md.",
+ "cases": [
+  {
+   "id": "interop-eudi-dev-sdjwt",
+   "description": "SD-JWT VC PID; signed request (x509_hash) fetched with GET; encrypted response (direct_post.jwt)",
+   "nowUnix": 1798343007,
+   "file": "interop/eudi-dev-wallet/response-sdjwt.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-sdjwt.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [
+    {
+     "url": "https://eudi-test.dev/api/statuslist",
+     "file": "interop/eudi-dev-wallet/statuslist.jwt",
+     "age": 24
+    }
+   ],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust.json"
+   ],
+   "expect": {
+    "verdict": "accepted",
+    "code": "RESPONSE_SATISFIES_REQUEST",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "accepted",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "disclosed_claims_integrity": [
+        "passed",
+        "DISCLOSURES_VALID"
+       ],
+       "issuer_trust": [
+        "passed",
+        "ISSUER_TRUSTED"
+       ],
+       "credential_status": [
+        "passed",
+        "STATUS_VALID"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ],
+       "profile_match": [
+        "passed",
+        "QUALIFICATION_MATCH"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": [
+     "https://eudi-test.dev/api/statuslist"
+    ]
+   }
+  },
+  {
+   "id": "interop-eudi-dev-sdjwt-unencrypted",
+   "description": "As interop-eudi-dev-sdjwt, with an unencrypted response (direct_post)",
+   "nowUnix": 1798343028,
+   "file": "interop/eudi-dev-wallet/response-sdjwt-unencrypted.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-sdjwt-unencrypted.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [
+    {
+     "url": "https://eudi-test.dev/api/statuslist",
+     "file": "interop/eudi-dev-wallet/statuslist.jwt",
+     "age": 45
+    }
+   ],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust.json"
+   ],
+   "expect": {
+    "verdict": "accepted",
+    "code": "RESPONSE_SATISFIES_REQUEST",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "accepted",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "disclosed_claims_integrity": [
+        "passed",
+        "DISCLOSURES_VALID"
+       ],
+       "issuer_trust": [
+        "passed",
+        "ISSUER_TRUSTED"
+       ],
+       "credential_status": [
+        "passed",
+        "STATUS_VALID"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ],
+       "profile_match": [
+        "passed",
+        "QUALIFICATION_MATCH"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": [
+     "https://eudi-test.dev/api/statuslist"
+    ]
+   }
+  },
+  {
+   "id": "interop-eudi-dev-sdjwt-post",
+   "description": "As interop-eudi-dev-sdjwt, with the request object fetched with POST (wallet_nonce)",
+   "nowUnix": 1798343050,
+   "file": "interop/eudi-dev-wallet/response-sdjwt-post.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-sdjwt-post.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [
+    {
+     "url": "https://eudi-test.dev/api/statuslist",
+     "file": "interop/eudi-dev-wallet/statuslist.jwt",
+     "age": 67
+    }
+   ],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust.json"
+   ],
+   "expect": {
+    "verdict": "accepted",
+    "code": "RESPONSE_SATISFIES_REQUEST",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "accepted",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "disclosed_claims_integrity": [
+        "passed",
+        "DISCLOSURES_VALID"
+       ],
+       "issuer_trust": [
+        "passed",
+        "ISSUER_TRUSTED"
+       ],
+       "credential_status": [
+        "passed",
+        "STATUS_VALID"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ],
+       "profile_match": [
+        "passed",
+        "QUALIFICATION_MATCH"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": [
+     "https://eudi-test.dev/api/statuslist"
+    ]
+   }
+  },
+  {
+   "id": "interop-eudi-dev-sdjwt-revoked",
+   "description": "A PID issued by the demo issuer and revoked in the wallet before it was presented",
+   "nowUnix": 1798343081,
+   "file": "interop/eudi-dev-wallet/response-sdjwt-revoked.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-sdjwt-revoked.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [
+    {
+     "url": "https://eudi-test.dev/api/statuslist",
+     "file": "interop/eudi-dev-wallet/statuslist.jwt",
+     "age": 98
+    }
+   ],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust.json"
+   ],
+   "expect": {
+    "verdict": "rejected",
+    "code": "RESPONSE_CREDENTIAL_REJECTED",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "rejected",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "disclosed_claims_integrity": [
+        "passed",
+        "DISCLOSURES_VALID"
+       ],
+       "issuer_trust": [
+        "passed",
+        "ISSUER_TRUSTED"
+       ],
+       "credential_status": [
+        "failed",
+        "STATUS_REVOKED"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": [
+     "https://eudi-test.dev/api/statuslist"
+    ]
+   }
+  },
+  {
+   "id": "interop-eudi-dev-sdjwt-issuer-identifier-not-registered",
+   "description": "The response of interop-eudi-dev-sdjwt-revoked against trust data that registers the right certificates under the issuer's other identifier (https://eudi-test.dev, not https://eudi-test.dev/issuer)",
+   "nowUnix": 1798343081,
+   "file": "interop/eudi-dev-wallet/response-sdjwt-revoked.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-sdjwt-revoked.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust-one-identifier.json"
+   ],
+   "expect": {
+    "verdict": "incomplete",
+    "code": "RESPONSE_CREDENTIAL_INCOMPLETE",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "incomplete",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "issuer_trust": [
+        "unknown",
+        "ISSUER_NOT_TRUSTED"
+       ],
+       "credential_status": [
+        "unknown",
+        "STATUS_REQUIRES_TRUSTED_ISSUER"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ],
+       "profile_match": [
+        "unknown",
+        "PROFILE_NOT_AVAILABLE"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": []
+   }
+  },
+  {
+   "id": "interop-eudi-dev-denied",
+   "description": "The user denied the request: the wallet's error response (access_denied)",
+   "nowUnix": 1798341310,
+   "file": "interop/eudi-dev-wallet/response-denied.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-denied.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust.json"
+   ],
+   "expect": {
+    "verdict": "rejected",
+    "code": "RESPONSE_ERROR_RETURNED",
+    "credentials": [],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": []
+   }
+  },
+  {
+   "id": "interop-eudi-dev-sdjwt-other-trust-anchor",
+   "description": "The same PID against trust data that registers its issuer identifier with a certificate of another authority: the chain reaches no trust anchor",
+   "nowUnix": 1798341486,
+   "file": "interop/eudi-dev-wallet/response-sdjwt-other-trust-anchor.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-sdjwt-other-trust-anchor.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust-other-anchor.json"
+   ],
+   "expect": {
+    "verdict": "incomplete",
+    "code": "RESPONSE_CREDENTIAL_INCOMPLETE",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "incomplete",
+      "query": "DCQL_TRUSTED_AUTHORITY_NOT_MATCHED",
+      "claimIds": [
+       "issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "unknown",
+        "CERTIFICATE_NOT_ANCHORED"
+       ],
+       "issuer_trust": [
+        "unknown",
+        "ISSUER_NOT_TRUSTED"
+       ],
+       "credential_status": [
+        "unknown",
+        "STATUS_REQUIRES_TRUSTED_ISSUER"
+       ]
+      },
+      "queryState": "unknown"
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": []
+   }
+  },
+  {
+   "id": "interop-eudi-dev-mdoc",
+   "description": "mdoc PID; every cryptographic check passes, and the status reference in the MSO is not evaluated",
+   "nowUnix": 1798341597,
+   "file": "interop/eudi-dev-wallet/response-mdoc.txt",
+   "encoding": "text",
+   "operation": "response",
+   "transaction": "interop/eudi-dev-wallet/transaction-mdoc.json",
+   "policy": {
+    "id": "student.eligibility"
+   },
+   "trustPacks": [],
+   "resources": [],
+   "localTrust": [
+    "interop/eudi-dev-wallet/trust-mdoc.json"
+   ],
+   "expect": {
+    "verdict": "incomplete",
+    "code": "RESPONSE_CREDENTIAL_INCOMPLETE",
+    "credentials": [
+     {
+      "queryId": "student_0",
+      "index": 0,
+      "verdict": "incomplete",
+      "query": "DCQL_MATCH",
+      "claimIds": [
+       "eu.europa.ec.eudi.pid.1/issuing_country"
+      ],
+      "checks": {
+       "issuer_signature": [
+        "passed",
+        "SIGNATURE_VALID"
+       ],
+       "disclosed_claims_integrity": [
+        "passed",
+        "DIGESTS_VALID"
+       ],
+       "issuer_trust": [
+        "passed",
+        "ISSUER_TRUSTED"
+       ],
+       "credential_status": [
+        "unknown",
+        "STATUS_METHOD_UNSUPPORTED"
+       ],
+       "presentation_binding": [
+        "passed",
+        "PRESENTATION_BINDING_VALID"
+       ],
+       "holder_binding": [
+        "passed",
+        "HOLDER_PROOF_VALID"
+       ],
+       "profile_match": [
+        "passed",
+        "QUALIFICATION_MATCH"
+       ]
+      }
+     }
+    ],
+    "transactionUsed": true,
+    "requiredResources": [],
+    "resourcesToFetch": []
+   }
+  }
+ ]
+}

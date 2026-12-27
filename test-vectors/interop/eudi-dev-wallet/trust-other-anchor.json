@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "packId": "interop-other-anchor",
+  "version": 1,
+  "issuedAt": "2026-12-27T00:00:00Z",
+  "profiles": [
+    {
+      "id": "test",
+      "attributes": {
+        "studentEligibility": {
+          "claim": "issuing_country",
+          "equals": "NL"
+        }
+      }
+    }
+  ],
+  "issuers": [
+    {
+      "id": "someone-else",
+      "credentialIssuer": "https://eudi-test.dev",
+      "displayName": "Another issuer",
+      "certificates": [
+        "MIIBejCCASCgAwIBAgIUWntl4Xcd23UbUHC0IMhaYJvHjr8wCgYIKoZIzj0EAwIwGzEZMBcGA1UEAwwQVGVzdCBWZXJpZmllciBDQTAeFw0yNjEyMjcwMzEwMDdaFw0yNzAxMjYwMzEwMDdaMBsxGTAXBgNVBAMMEFRlc3QgVmVyaWZpZXIgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQniYuOz1l6fVUd2xnS21chrxO1RrlQ5Q899DDQCBOF24USnVbZSdzE4Ti3/h2EZJ20REN6QLPy4bq3MnQtOkl1o0IwQDAdBgNVHQ4EFgQUBnOMW6Mvq0rXEHLUHPTfSO0ERp0wDwYDVR0TAQH/BAUwAwEB/zAOBgNVHQ8BAf8EBAMCAQYwCgYIKoZIzj0EAwIDSAAwRQIgVi0dl5JMEFL5kajHENQGvF+7geOYI4xWbIB5fEhbJykCIQCY5YeLo6x9ciQ4dPtKfCJKA5alU6tNtPzdWzV5U3hSBg=="
+      ],
+      "credentials": [
+        {
+          "format": "dc+sd-jwt",
+          "type": "urn:eudi:pid:1",
+          "profile": "test"
+        }
+      ]
+    }
+  ]
+}

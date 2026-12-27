@@ -901,112 +901,139 @@ fn response_cases() {
     assert!(cases.len() >= 30, "manifest has unexpectedly few response cases");
     let mut failures = Vec::new();
     for case in cases {
-        let id = case["id"].as_str().unwrap();
-        let expect = &case["expect"];
-        let mut fail = |what: String| failures.push(format!("{id}: {what}"));
-        let verifier = Verifier::builder().fixed_time(now).trust_store(trust_store(&root, case)).build().unwrap();
-        let stored = String::from_utf8(fixture(case["transaction"].as_str().unwrap())).unwrap();
-        let mut transaction = vchecklib::Transaction::from_json(&stored).unwrap();
-        let was_used = transaction.is_used();
-        let input = response_input(String::from_utf8(fixture(case["file"].as_str().unwrap())).unwrap());
-        let context = vchecklib::VerifyContext {
-            resources: resources(&root, case, now),
-            human_check_confirmed: case["humanCheckConfirmed"] == true,
-            ..Default::default()
-        };
-        if let Some(urls) = expect.get("requiredResources") {
-            let needed = verifier.response_required_resources(&transaction, &input, &context);
-            if &serde_json::json!(needed) != urls {
-                fail(format!("required resources {needed:?} != {urls}"));
-            }
-            if transaction.is_used() != was_used {
-                fail("asking for resources used the transaction up".into());
-            }
-        }
-        let policy = policy(&case["policy"]);
-        let report = verifier.verify_response_blocking(&mut transaction, &input, &policy, &context).unwrap();
-        let json = report.to_json();
-        if json["verdict"] != expect["verdict"] || json["code"] != expect["code"] {
-            fail(format!("{}/{} != {}/{}", json["verdict"], json["code"], expect["verdict"], expect["code"]));
-        }
-        if json["schemaVersion"] != 1
-            || json["kind"] != "openid4vp_response"
-            || json["policyId"] != case["policy"]["id"]
-        {
-            fail("report header".into());
-        }
-        if transaction.is_used() != (expect["transactionUsed"] == true) {
-            fail(format!("transaction used: {}", transaction.is_used()));
-        }
-        let credentials = json["credentials"].as_array().unwrap();
-        let expected = expect["credentials"].as_array().unwrap();
-        if credentials.len() != expected.len() {
-            fail(format!("{} credentials reported, {} expected", credentials.len(), expected.len()));
-            continue;
-        }
-        for (got, want) in credentials.iter().zip(expected) {
-            let name = format!("credential {}#{}", got["queryId"], got["index"]);
-            if got["queryId"] != want["queryId"] || got["index"] != want["index"] {
-                fail(format!("{name}: expected {}#{}", want["queryId"], want["index"]));
-            }
-            if let Some(ids) = want.get("claimIds") {
-                let disclosed: Vec<&Value> =
-                    got["report"]["claims"].as_array().unwrap().iter().map(|c| &c["id"]).collect();
-                if &serde_json::json!(disclosed) != ids {
-                    fail(format!("{name}: claims {disclosed:?} != {ids}"));
-                }
-            }
-            if got["report"]["verdict"] != want["verdict"] {
-                fail(format!("{name}: verdict {} != {}", got["report"]["verdict"], want["verdict"]));
-            }
-            // `null`: not stated, because it depends on checks a failed signature leaves open.
-            if !want["query"].is_null() && got["query"]["code"] != want["query"] {
-                fail(format!("{name}: query {} != {}", got["query"]["code"], want["query"]));
-            }
-            if !want["queryState"].is_null() && got["query"]["state"] != want["queryState"] {
-                fail(format!("{name}: query state {} != {}", got["query"]["state"], want["queryState"]));
-            }
-            // A note on a part of the query that was not evaluated.
-            if let Some(part) = want["queryDetail"].as_str() {
-                if !got["query"]["detail"].as_str().is_some_and(|detail| detail.contains(part)) {
-                    fail(format!("{name}: query detail {} does not name {part}", got["query"]["detail"]));
-                }
-            }
-            for (check_id, pair) in want["checks"].as_object().unwrap() {
-                let (state, code) = check(&got["report"], check_id);
-                if pair[0] != state.as_str() || pair[1] != code.as_str() {
-                    fail(format!("{name}: {check_id}: {state}/{code} != {pair}"));
-                }
-            }
-            for violation in invariant_violations(&got["report"], true) {
-                fail(format!("{name}: {violation}"));
-            }
-        }
-        // The verdicts agree with the credentials: accepted only if every
-        // credential is, and never accepted with nothing presented.
-        let all_accepted = !credentials.is_empty()
-            && credentials.iter().all(|c| c["report"]["verdict"] == "accepted" && c["query"]["state"] == "passed");
-        if json["verdict"] == "accepted" && !all_accepted {
-            fail("accepted although a credential is not".into());
-        }
-        // Session values and raw presentations stay out of the report.
-        let text = report.to_json_string();
-        for secret in [transaction.nonce(), transaction.state().unwrap_or("n/a"), "S-2026-00042"] {
-            if text.contains(secret) {
-                fail(format!("the report contains {secret}"));
-            }
-        }
-        // Whatever the first outcome, a second attempt is a replay.
-        if transaction.is_used() {
-            let again = verifier.verify_response_blocking(&mut transaction, &input, &policy, &context).unwrap();
-            if again.code != vchecklib::ReasonCode::TransactionAlreadyUsed
-                || again.verdict != vchecklib::Verdict::Rejected
-            {
-                fail(format!("second attempt: {}", again.code.as_str()));
-            }
-        }
+        response_case(&root, case, now, &mut failures);
     }
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+/// Responses captured from wallets other people wrote
+/// (test-vectors/interop), each at the time it was received.
+#[test]
+fn interop_response_cases() {
+    let root = root();
+    let manifest: Value = serde_json::from_slice(&std::fs::read(root.join("interop/manifest.json")).unwrap()).unwrap();
+    let cases = manifest["cases"].as_array().unwrap();
+    assert!(cases.len() >= 8, "interop manifest has unexpectedly few cases");
+    let fetching = cases.iter().filter(|case| case["expect"]["resourcesToFetch"] != serde_json::json!([])).count();
+    assert!(fetching >= 4, "interop cases that name a status list");
+    let mut failures = Vec::new();
+    for case in cases {
+        assert_eq!(case["operation"], "response", "{}", case["id"]);
+        response_case(&root, case, case["nowUnix"].as_i64().unwrap(), &mut failures);
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+/// One response case: the report, the state of the transaction, and that a
+/// second attempt is a replay.
+fn response_case(root: &Path, case: &Value, now: i64, failures: &mut Vec<String>) {
+    let id = case["id"].as_str().unwrap();
+    let expect = &case["expect"];
+    let mut fail = |what: String| failures.push(format!("{id}: {what}"));
+    let verifier = Verifier::builder().fixed_time(now).trust_store(trust_store(root, case)).build().unwrap();
+    let stored = String::from_utf8(fixture(case["transaction"].as_str().unwrap())).unwrap();
+    let mut transaction = vchecklib::Transaction::from_json(&stored).unwrap();
+    let was_used = transaction.is_used();
+    let input = response_input(String::from_utf8(fixture(case["file"].as_str().unwrap())).unwrap());
+    let context = vchecklib::VerifyContext {
+        resources: resources(root, case, now),
+        human_check_confirmed: case["humanCheckConfirmed"] == true,
+        ..Default::default()
+    };
+    // What a host learns it has to fetch, before it has fetched anything.
+    if let Some(urls) = expect.get("resourcesToFetch") {
+        let nothing = vchecklib::VerifyContext { resources: Vec::new(), ..context.clone() };
+        let needed = verifier.response_required_resources(&transaction, &input, &nothing);
+        if &serde_json::json!(needed) != urls {
+            fail(format!("resources to fetch {needed:?} != {urls}"));
+        }
+    }
+    if let Some(urls) = expect.get("requiredResources") {
+        let needed = verifier.response_required_resources(&transaction, &input, &context);
+        if &serde_json::json!(needed) != urls {
+            fail(format!("required resources {needed:?} != {urls}"));
+        }
+        if transaction.is_used() != was_used {
+            fail("asking for resources used the transaction up".into());
+        }
+    }
+    let policy = policy(&case["policy"]);
+    let report = verifier.verify_response_blocking(&mut transaction, &input, &policy, &context).unwrap();
+    let json = report.to_json();
+    if json["verdict"] != expect["verdict"] || json["code"] != expect["code"] {
+        fail(format!("{}/{} != {}/{}", json["verdict"], json["code"], expect["verdict"], expect["code"]));
+    }
+    if json["schemaVersion"] != 1 || json["kind"] != "openid4vp_response" || json["policyId"] != case["policy"]["id"] {
+        fail("report header".into());
+    }
+    if transaction.is_used() != (expect["transactionUsed"] == true) {
+        fail(format!("transaction used: {}", transaction.is_used()));
+    }
+    let credentials = json["credentials"].as_array().unwrap();
+    let expected = expect["credentials"].as_array().unwrap();
+    if credentials.len() != expected.len() {
+        fail(format!("{} credentials reported, {} expected", credentials.len(), expected.len()));
+        return;
+    }
+    for (got, want) in credentials.iter().zip(expected) {
+        let name = format!("credential {}#{}", got["queryId"], got["index"]);
+        if got["queryId"] != want["queryId"] || got["index"] != want["index"] {
+            fail(format!("{name}: expected {}#{}", want["queryId"], want["index"]));
+        }
+        if let Some(ids) = want.get("claimIds") {
+            let disclosed: Vec<&Value> = got["report"]["claims"].as_array().unwrap().iter().map(|c| &c["id"]).collect();
+            if &serde_json::json!(disclosed) != ids {
+                fail(format!("{name}: claims {disclosed:?} != {ids}"));
+            }
+        }
+        if got["report"]["verdict"] != want["verdict"] {
+            fail(format!("{name}: verdict {} != {}", got["report"]["verdict"], want["verdict"]));
+        }
+        // `null`: not stated, because it depends on checks a failed signature leaves open.
+        if !want["query"].is_null() && got["query"]["code"] != want["query"] {
+            fail(format!("{name}: query {} != {}", got["query"]["code"], want["query"]));
+        }
+        if !want["queryState"].is_null() && got["query"]["state"] != want["queryState"] {
+            fail(format!("{name}: query state {} != {}", got["query"]["state"], want["queryState"]));
+        }
+        // A note on a part of the query that was not evaluated.
+        if let Some(part) = want["queryDetail"].as_str() {
+            if !got["query"]["detail"].as_str().is_some_and(|detail| detail.contains(part)) {
+                fail(format!("{name}: query detail {} does not name {part}", got["query"]["detail"]));
+            }
+        }
+        for (check_id, pair) in want["checks"].as_object().unwrap() {
+            let (state, code) = check(&got["report"], check_id);
+            if pair[0] != state.as_str() || pair[1] != code.as_str() {
+                fail(format!("{name}: {check_id}: {state}/{code} != {pair}"));
+            }
+        }
+        for violation in invariant_violations(&got["report"], true) {
+            fail(format!("{name}: {violation}"));
+        }
+    }
+    // The verdicts agree with the credentials: accepted only if every
+    // credential is, and never accepted with nothing presented.
+    let all_accepted = !credentials.is_empty()
+        && credentials.iter().all(|c| c["report"]["verdict"] == "accepted" && c["query"]["state"] == "passed");
+    if json["verdict"] == "accepted" && !all_accepted {
+        fail("accepted although a credential is not".into());
+    }
+    // Session values and raw presentations stay out of the report.
+    let text = report.to_json_string();
+    for secret in [transaction.nonce(), transaction.state().unwrap_or("n/a"), "S-2026-00042"] {
+        if text.contains(secret) {
+            fail(format!("the report contains {secret}"));
+        }
+    }
+    // Whatever the first outcome, a second attempt is a replay.
+    if transaction.is_used() {
+        let again = verifier.verify_response_blocking(&mut transaction, &input, &policy, &context).unwrap();
+        if again.code != vchecklib::ReasonCode::TransactionAlreadyUsed || again.verdict != vchecklib::Verdict::Rejected
+        {
+            fail(format!("second attempt: {}", again.code.as_str()));
+        }
+    }
 }
 
 /// The request the SDK writes, and the round trip through a stored transaction.

@@ -20,8 +20,10 @@ established and what was not.
 > `inspect`, the *Universal Inspector* (roadmap stage 1), analyses a
 > credential offline and decides nothing; `verify` (stage 2) decides whether
 > a credential satisfies a policy, with trust packs, revocation status and
-> OpenID4VP requests and responses. **No wallet or issuer implementation has
-> been tested against it yet**, so it makes no interoperability claim: see
+> OpenID4VP requests and responses. **It has been tested against one
+> independent wallet, a development wallet in a debug mode** (seven recorded
+> responses in [test-vectors/interop](test-vectors/interop/README.md)),
+> and makes no interoperability claim beyond those runs: see
 > [testing against a real wallet](docs/guides/wallet-testing.md) and
 > [what is and is not implemented](docs/roadmap-status.md).
 
@@ -137,8 +139,10 @@ The query asks only for what the policy needs. With a request signing key
 (`Verifier::builder().request_signer(..)`) the request is what wallets that
 follow HAIP expect: signed, identified by your certificate (`x509_hash`),
 and answered with an encrypted response that the SDK decrypts with a key it
-made for that request. Responses carry SD-JWT VC or mdoc. Not yet tested
-against a wallet implementation.
+made for that request. Responses carry SD-JWT VC or mdoc. Tested against one
+development wallet, which did not enforce trust in the verifier's
+certificate ([recorded runs](test-vectors/interop/README.md)); not against
+a wallet that does.
 
 The HTTP endpoints around these calls are in the example
 `crates/vchecklib/examples/relay_server`, a small relay for trying a real

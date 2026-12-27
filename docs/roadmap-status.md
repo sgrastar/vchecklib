@@ -15,7 +15,7 @@ Last updated for version 0.1.0 (unreleased).
 | Crypto and I/O abstractions | done: `CryptoProvider`, `Clock`. Resolver, trust and status interfaces are designed with `verify` | `crypto.rs`, facade |
 | JOSE and CBOR foundations | done | `jose/`, `formats/cbor.rs`, `formats/cose.rs` |
 | UniFFI basis for Swift and Kotlin | done; Swift complete, Kotlin bindings compiled and run on the JVM against the shared fixtures (`scripts/check-kotlin.sh`), not packaged | `crates/vchecklib-ffi`, [FFI contract](design/ffi-contract.md) |
-| Fixtures | done: 4 specifications' published vectors, 291 own cases | `test-vectors/` |
+| Fixtures | done: 4 specifications' published vectors, 291 own cases, 8 cases from 7 responses of an independent wallet | `test-vectors/` |
 | CI | workflow written, **not yet run** (the project is not in a Git repository) | `.github/workflows/ci.yml`, `scripts/check.sh` |
 
 ## Stage 1: Universal Inspector
@@ -61,7 +61,7 @@ they become *public* when the repository and packages are published.
 | Student profile | done: attribute mapping per issuer and credential type, in the trust pack |
 | Host resource resolver | done: `ResourceResolver` in Rust and Swift; the CLI takes files |
 | Exposure | done: Rust, CLI (`verify`), FFI, Swift |
-| Own OpenID4VP / DCQL | done with SD-JWT VC and mdoc: request, transaction, response verification, replay rejection; encrypted responses (`direct_post.jwt`) and signed request objects with `x509_hash` for HAIP wallets ([OpenID4VP](reference/openid4vp.md)). `trusted_authorities` of type `aki` is written and checked. **Not done**: W3C formats in a response, other `trusted_authorities` types, any test against a wallet |
+| Own OpenID4VP / DCQL | done with SD-JWT VC and mdoc: request, transaction, response verification, replay rejection; encrypted responses (`direct_post.jwt`) and signed request objects with `x509_hash` for HAIP wallets ([OpenID4VP](reference/openid4vp.md)). `trusted_authorities` of type `aki` is written and checked. **Not done**: W3C formats in a response, other `trusted_authorities` types, a test against a wallet that enforces trust in the verifier (one development wallet has been tested: see open item 12) |
 | QR and Gateway | **not done**: the reference app and the Gateway are outside the "SDK and CLI" scope chosen so far. A relay exists as an example for interoperability tests (`crates/vchecklib/examples/relay_server`, [guide](guides/wallet-testing.md)); it is a test tool, not the Gateway |
 | Acceptance criteria AC-01 to AC-13 | **not assessed** one by one against the specification; to be done when the stage is complete |
 
@@ -103,7 +103,7 @@ expensive after the first release.
 | 9 | **License confirmation.** | Apache-2.0 as proposed. `uniffi` (MPL-2.0) is linked into the XCFramework; `ring` is Apache-2.0 AND ISC. Needs a legal check before release |
 | 10 | **XCFramework distribution.** | Built locally by script. Release needs a hosted zip with a checksum in `Package.swift` and a root-level `Package.swift` |
 | 11 | **Test keys in the repository.** | Private test keys are committed so fixtures can be regenerated. Secret scanners will flag them |
-| 12 | **Interoperability evidence.** | None yet. `test-vectors/interop/` is empty; real wallet and issuer samples are needed, especially for mdoc. The means to collect them exist: a relay example that captures transactions and responses, and a [test procedure](guides/wallet-testing.md) |
+| 12 | **Interoperability evidence.** | One wallet so far: seven responses (six presentations and one denial) from the EUDI Dev Wallet v3.15.1 (an unofficial development wallet, in a debug mode) are recorded in `test-vectors/interop/` and replayed by the tests. SD-JWT VC is accepted end to end; the mdoc PID passes every cryptographic check and ends as `incomplete` because a status reference in an mdoc is not evaluated. Not done: a wallet that enforces verifier trust, other wallets and issuers, a conformance suite. Samples are collected with the relay example and the [test procedure](guides/wallet-testing.md) |
 | 13 | **Security contact and disclosure process.** | Placeholder in `SECURITY.md` |
 | 15 | **Known keys and issuers.** | A `KnownKey` can be scoped to an issuer, but unscoped keys remain the default for a short quickstart. Should scoping become mandatory? Related: mdoc has no issuer identifier to scope by |
 | 16 | **VC 1.1 `sub` / `jti` mapping.** | Not applied. Decide whether to map or to cross-check them |

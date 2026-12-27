@@ -13,7 +13,7 @@ directory as trusted.**
 | `trust/` | Trust packs: one valid signed pack, an expired one, local trust data, and packs that must not load |
 | `status/` | Token Status List tokens and Bitstring Status List credentials, valid and invalid |
 | `keys/` | Test keys, including private keys, used to generate the fixtures |
-| `interop/` | Reserved for samples from independent implementations. Empty so far |
+| `interop/` | Presentations captured from independent wallets, with their own manifest: see [interop/README.md](interop/README.md) |
 | `manifest.json` | The expected result of every fixture at a fixed time |
 | `tools/` | Scripts that produced the above |
 
@@ -105,7 +105,12 @@ manifest expectations do not change.
 
 - The mdoc fixtures follow the structures of ISO/IEC 18013-5 as understood
   by this project. They have not been cross-checked with another mdoc
-  implementation.
-- No fixture comes from a production wallet or issuer.
-- Passing these vectors shows internal consistency and agreement with the
-  published examples in `spec/`. It does not show interoperability.
+  implementation. One mdoc presentation of an independent wallet is in
+  `interop/`; its signatures, digests and session transcript verify.
+- No fixture comes from a production wallet or issuer. `interop/` holds
+  seven responses (six presentations and one denial) of one independent
+  development wallet.
+- Passing the vectors of `manifest.json` shows internal consistency and
+  agreement with the published examples in `spec/`. It does not show
+  interoperability; `interop/` shows it for the software and the runs it
+  names, and no further.

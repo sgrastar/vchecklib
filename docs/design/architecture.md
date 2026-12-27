@@ -263,8 +263,8 @@ every binding runs the same fixture manifest as the Rust tests.
 Fixtures are produced by a Python script that uses only the standard library
 and the `openssl` command line tool. It shares no code with vchecklib, so an
 encoding mistake in the implementation cannot be mirrored into the
-expectations. Interoperability with independent wallets has **not** been
-demonstrated yet; see the roadmap status.
+expectations. Interoperability is shown only by the responses of one
+independent wallet in `test-vectors/interop/`; see the roadmap status.
 
 ## 10. Extending
 

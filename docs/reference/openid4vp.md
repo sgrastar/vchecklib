@@ -413,17 +413,28 @@ Verified against fixtures built independently of the SDK (see
 by `jwe.py`, an AES-GCM and Concat KDF written for the purpose, with
 `openssl` doing the key agreement) and against a wallet written with `ring`
 (`crates/vchecklib/tests/support/wallet.rs`, used by `openid4vp_haip.rs` and
-`relay_server.rs`). **Not yet verified against a
-wallet implementation.** [Testing against a real wallet](../guides/wallet-testing.md)
-is how to do it: a relay server example and a procedure. Known open points
-for HAIP:
+`relay_server.rs`).
 
-- `trusted_authorities` (`aki`) is written and checked, and has not been
-  exercised by a wallet. Certificates without a subject or authority key
+**One independent wallet so far.** Seven responses (six presentations and one denial) from the EUDI Dev
+Wallet v3.15.1, an unofficial development wallet running in a debug mode,
+are recorded in [test-vectors/interop](../../test-vectors/interop/README.md)
+and replayed by the tests: signed requests (`x509_hash:`) fetched with GET
+and with POST, encrypted and unencrypted responses, a revoked credential, a
+denied request, an issuer whose certificate is not registered, and an mdoc. The SD-JWT VC cases end
+as the [test procedure](../guides/wallet-testing.md) expects. The mdoc PID
+passes every cryptographic check, including the session transcript, and ends
+as `incomplete`: it carries a status reference, and a status reference in an
+mdoc is not evaluated. That wallet did not enforce trust in the verifier's
+certificate; no wallet that does has been tested, and no conformance suite.
+
+Known open points for HAIP:
+
+- `trusted_authorities` (`aki`) is written and checked, and one wallet has
+  answered a query that carries it. Certificates without a subject or authority key
   identifier cannot be named; a trust pack with such an issuer gets no
   `trusted_authorities` for the credentials concerned.
 - Whether wallets expect `state` inside or beside the JWE is not specified;
-  both are accepted.
+  both are accepted. The one wallet tested puts it inside.
 - A wallet may read `Ed25519` in the metadata differently from a credential
   whose header says `EdDSA` (the SDK verifies both).
 - The certificate profile wallets require of a verifier (the ecosystem's

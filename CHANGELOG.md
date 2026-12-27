@@ -61,7 +61,7 @@ Roadmap stage 2 (Student Verifier), first part.
   shows the report, using only the standard library for HTTP. With `--dump`
   it captures transactions and responses for replaying with
   `vchecklib response`. [Testing against a real wallet](docs/guides/wallet-testing.md)
-  is the procedure. No wallet has been tested yet.
+  is the procedure.
 - **Changed**: with `request_uri_post`, the request URL now also carries
   `client_metadata` without the response encryption key (formats and
   algorithms), as OpenID4VP 5.1 recommends for `request_uri_method=post`.
@@ -104,6 +104,12 @@ Roadmap stage 2 (Student Verifier), first part.
   total at that point), and 77 `verify` fixture cases.
 - Dependency: `miniz_oxide` (behind the `status` feature) to decompress
   status lists with an output limit.
+
+- `test-vectors/interop/`: seven responses (six presentations and one
+  denial) captured from an independent wallet (EUDI Dev Wallet v3.15.1), replayed offline by the test
+  `interop_response_cases`, each at the time it was received. The first
+  evidence that is not made by this project; what it does and does not show
+  is stated in `test-vectors/interop/README.md`.
 
 ### Changed
 

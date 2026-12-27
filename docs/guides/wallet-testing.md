@@ -1,8 +1,9 @@
 # Testing against a real wallet
 
 vchecklib's OpenID4VP code is verified against fixtures and a wallet written
-for its tests. It has **not** been verified against a wallet somebody else
-wrote. This guide is how to do that: run the relay example, point a wallet
+for its tests, and against one wallet somebody else wrote (the runs in
+[test-vectors/interop](../../test-vectors/interop/README.md)). This guide is
+how to test another: run the relay example, point a wallet
 at it, and record what happened.
 
 The relay (`crates/vchecklib/examples/relay_server`) is the smallest backend
@@ -156,8 +157,10 @@ trusted verifier CA. How, and whether it is possible at all, depends on the
 wallet: a development build, a settings screen, or a trust list of the
 ecosystem you would have to be enrolled in. Wallets may also require more of
 the certificate than this (extended key usage, a registration certificate).
-If the wallet cannot be told to trust your CA, a signed request cannot be
-tested with it.
+If a wallet that enforces trust in the verifier cannot be told to trust your
+CA, a signed request cannot be tested with it. A development wallet may
+report the untrusted certificate and go on; that tests the protocol, and
+not that a strict wallet would accept you.
 
 ## 5. Run the relay
 
@@ -234,8 +237,13 @@ $ vchecklib response captures/ID.response-1.txt --transaction replay.json \
 
 `vchecklib response` marks `replay.json` as used when the response belongs
 to it; copy the capture again for another run. Status lists are not
-captured: if the run fetched one, download it and add `--resource URL=FILE`
-(the CLI names the URL), or the replay ends as `incomplete`. This is how to look into a failure without the wallet, and how
+captured: if the run fetches one, download it yourself and add `--resource URL=FILE` (the CLI names the URL),
+or the replay ends as `incomplete`. Download it **before** the wallet
+answers: a token whose `iat` is more than the clock skew (60 seconds) after
+`--now` is refused (`STATUS_LIST_INVALID`), and some issuers date the token
+at every download. Put `--resource-age SECS` before `--resource` to say how
+long before `--now` you fetched it; without it the list counts as fetched at
+`--now`. This is how to look into a failure without the wallet, and how
 to turn a wallet's response into a regression test.
 
 A captured transaction holds the key that decrypts its response, and a
@@ -260,8 +268,8 @@ wallet got.
 | `RESPONSE_NOT_ENCRYPTED` | The wallet ignored `direct_post.jwt` | `--no-encryption` |
 | `NONCE_MISMATCH`, `AUDIENCE_MISMATCH` on the credential | The Key Binding JWT names something else as nonce or audience (the SDK expects the whole Client Identifier, prefix included) | keep the capture |
 | `HOLDER_PROOF_INVALID` on an mdoc | The wallet signed another session transcript (client identifier, nonce, response URI, encryption key) | keep the capture |
-| `DCQL_TRUSTED_AUTHORITY_NOT_MATCHED` | The issuer's signer certificate has no authority key identifier, or another CA issued it | `--no-trusted-authorities`; see [OpenID4VP](../reference/openid4vp.md#naming-the-issuers-authorities) |
-| `incomplete`, `ISSUER_NOT_TRUSTED` | The issuer is not in the trust data, or `credentialIssuer` differs from the credential's `iss` | step 3 |
+| `DCQL_TRUSTED_AUTHORITY_NOT_MATCHED` | `failed`: the issuer's signer certificate has no authority key identifier, or another CA issued it. `unknown`, beside `ISSUER_NOT_TRUSTED`: the issuer is not registered, so no certificate was validated and none could be compared; fix the trust data first | `--no-trusted-authorities`; see [OpenID4VP](../reference/openid4vp.md#naming-the-issuers-authorities) |
+| `incomplete`, `ISSUER_NOT_TRUSTED` | The issuer is not in the trust data, or `credentialIssuer` differs from the credential's `iss` (one issuer may use several: compare `iss` of each credential) | step 3 |
 | `ISSUER_NOT_AUTHORIZED_FOR_TYPE`, `PROFILE_NOT_AVAILABLE` | `type` or `profile` of the credential rule does not match | step 3 |
 | `incomplete`, `STATUS_RESOURCE_REQUIRED` | The credential has a status list and it was not fetched | `--fetch-status`; the terminal names the host if the download failed |
 | "refused a request … (411)" or "(413)" in the terminal | A chunked request body, or one over 2 MiB | note the wallet; the relay reads neither |

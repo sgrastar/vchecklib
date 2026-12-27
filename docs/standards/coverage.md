@@ -3,8 +3,10 @@
 What vchecklib 0.1 implements, against which revision, and what it
 deliberately does not. "Tested" names the evidence: **spec** means examples
 published in the specification itself pass; **own** means fixtures generated
-independently of the implementation pass; **interop** would mean credentials
-from independent wallets or issuers, which has **not been done yet**.
+independently of the implementation pass; **interop** means responses
+from independent wallets or issuers: so far the seven recorded in
+`test-vectors/interop/` (six presentations and one denial), from one
+development wallet.
 
 Statements here describe this release. They are not a certification and not
 a claim of conformance to any conformance test suite.
@@ -88,7 +90,9 @@ Digests: SHA-256, SHA-384, SHA-512.
 
 Note: ISO/IEC 18013-5 is not freely available. The mdoc fixtures were
 written from the structures in the standard and have not been checked
-against another implementation yet.
+against another implementation. One mdoc presentation of an independent
+wallet is recorded in `test-vectors/interop/`: its issuer signature,
+digests, session transcript and device signature verify.
 
 ## W3C Verifiable Credentials
 
@@ -218,6 +222,6 @@ Verifier side only. Details in [OpenID4VP](../reference/openid4vp.md).
 | `redirect_uri` returned from the response endpoint (same-device flow) | the host's task |
 | `trusted_authorities` of type `aki` | implemented in the default query and in checking the response; a HAIP requirement on wallets, used here so that a wallet offers only credentials of trusted issuers |
 | Digital Credentials API | not implemented |
-| Tested against a HAIP wallet or a conformance suite | **no** |
+| Tested against a HAIP wallet or a conformance suite | one development wallet that checks requests against HAIP 1.0 and reports rather than refuses (`test-vectors/interop/`); **no** wallet that enforces it, **no** conformance suite |
 | HAIP 1.0 | signed requests and encrypted responses are implemented; conformance is **not claimed**: see the HAIP table above for what is missing and untested |
-| Tested with wallet implementations | no |
+| Tested with wallet implementations | one: EUDI Dev Wallet v3.15.1, seven recorded responses (`test-vectors/interop/`) |
