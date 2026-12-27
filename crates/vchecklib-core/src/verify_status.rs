@@ -335,7 +335,9 @@ fn cwt_claims(bytes: &[u8], issuer: &TrustedIssuer, ctx: &Ctx<'_>) -> Result<Lis
     let Ok(sign1) = cose::parse_sign1(&token, limits) else {
         return Err(invalid("the status list token is not a COSE_Sign1 this build can read"));
     };
-    if sign1.typ != Some("application/statuslist+cwt") {
+    // The media type, or the CoAP Content-Format registered for it.
+    const CONTENT_FORMAT: i128 = 279;
+    if sign1.typ != Some("application/statuslist+cwt") && sign1.typ_content_format != Some(CONTENT_FORMAT) {
         return Err(invalid("the status list token is not of type application/statuslist+cwt"));
     }
     let Some(payload) = sign1.payload else {
@@ -348,12 +350,25 @@ fn cwt_claims(bytes: &[u8], issuer: &TrustedIssuer, ctx: &Ctx<'_>) -> Result<Lis
         return Err(invalid("the kid of the status list token is not a byte string"));
     }
     // A registered key is named by text. A kid that is not text names none
-    // of them; it must not count as no kid at all, which every key answers.
-    let kid = sign1.kid.map(|kid| std::str::from_utf8(kid).unwrap_or("\u{fffd}"));
-    let mut candidates = Candidates {
-        keys: keys::known(&ctx.options.known_keys, kid, issuer.credential_issuer.as_deref()),
-        problems: Vec::new(),
+    // of them: only keys registered without a name can answer, as for a
+    // name that no key has.
+    let known = &ctx.options.known_keys;
+    let registered = match sign1.kid.map(std::str::from_utf8) {
+        None => keys::known(known, None, issuer.credential_issuer.as_deref()),
+        Some(Ok(kid)) => keys::known(known, Some(kid), issuer.credential_issuer.as_deref()),
+        Some(Err(_)) => {
+            let mut unnamed = keys::known(known, None, issuer.credential_issuer.as_deref());
+            unnamed.retain(|key| key.origin.and_then(|index| known.get(index)).is_some_and(|k| k.kid().is_none()));
+            unnamed
+        }
     };
+    let mut candidates = Candidates { keys: registered, problems: Vec::new() };
+    // A certificate outside the protected header is not covered by the
+    // signature (RFC 9360 section 2): another certificate for the same key
+    // could be put in its place.
+    if !sign1.x5chain.is_empty() && !sign1.x5chain_protected {
+        return Err(invalid("the certificate of the status list token is not in the protected header"));
+    }
     keys::from_chain(&sign1.x5chain, ctx, &mut candidates);
     if candidates.chain_failure().is_some() {
         return Err(unverified("the certificate chain of the status list token is invalid"));
@@ -406,6 +421,11 @@ fn bitstring(
     let list = inspect::inspect_detailed(&CredentialInput::bytes(resource.bytes.clone()), &inspect, crypto);
     if list.state(CheckId::Format) != CheckState::Passed || !list.report.embedded.is_empty() {
         return invalid("the status list is not a credential this build can read");
+    }
+    // A list is a W3C credential. A credential of another format could be
+    // made to show the same type and claim names.
+    if !matches!(list.report.format.as_deref(), Some("vc+jwt" | "jwt_vc_json" | "ldp_vc")) {
+        return invalid("the status list is not a W3C verifiable credential");
     }
     let by_registered_key =
         matches!(list.report.signature.key_source, Some(KeySource::CallerSupplied | KeySource::TrustedCertificate));

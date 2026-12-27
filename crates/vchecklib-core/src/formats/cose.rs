@@ -50,8 +50,12 @@ pub(crate) struct Sign1<'a> {
     pub algorithm: CoseAlgorithm,
     /// DER certificates from `x5chain`, leaf first.
     pub x5chain: Vec<&'a [u8]>,
+    /// Whether `x5chain` is in the protected header, and so covered by the signature.
+    pub x5chain_protected: bool,
     /// `typ` (RFC 9596) of the protected header, when it is a text string.
     pub typ: Option<&'a str>,
+    /// `typ` of the protected header, when it is a CoAP Content-Format number.
+    pub typ_content_format: Option<i128>,
     /// `kid`, from either bucket.
     pub kid: Option<&'a [u8]>,
     /// A `kid` is present and is not a byte string.
@@ -134,7 +138,10 @@ pub(crate) fn parse_sign1<'a>(node: &Node<'a>, limits: &Limits) -> PResult<Sign1
         Some(node) => x5chain(node, limits)?,
         None => Vec::new(),
     };
-    let typ = protected_map.as_ref().and_then(|m| m.get_int(LABEL_TYP)).and_then(Node::as_text);
+    let x5chain_protected = protected_map.as_ref().is_some_and(|m| m.get_int(LABEL_X5CHAIN).is_some());
+    let typ_node = protected_map.as_ref().and_then(|m| m.get_int(LABEL_TYP));
+    let typ = typ_node.and_then(Node::as_text);
+    let typ_content_format = typ_node.and_then(Node::as_int);
     let kid = protected_map.as_ref().and_then(|m| m.get_int(LABEL_KID)).or_else(|| unprotected.get_int(LABEL_KID));
     let kid_is_not_bytes = kid.is_some_and(|kid| kid.as_bytes().is_none());
     let kid = kid.and_then(Node::as_bytes);
@@ -144,7 +151,18 @@ pub(crate) fn parse_sign1<'a>(node: &Node<'a>, limits: &Limits) -> PResult<Sign1
         _ => return Err(malformed("payload is neither a bstr nor nil")),
     };
     let signature = signature.as_bytes().ok_or_else(|| malformed("signature is not a bstr"))?;
-    Ok(Sign1 { protected: protected_bytes, algorithm, x5chain, typ, kid, kid_is_not_bytes, payload, signature })
+    Ok(Sign1 {
+        protected: protected_bytes,
+        algorithm,
+        x5chain,
+        x5chain_protected,
+        typ,
+        typ_content_format,
+        kid,
+        kid_is_not_bytes,
+        payload,
+        signature,
+    })
 }
 
 /// Public key from a COSE_Key (RFC 9052 section 7), as used for the mdoc

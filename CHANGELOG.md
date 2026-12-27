@@ -28,22 +28,27 @@ Roadmap stage 2 (Student Verifier), first part.
   (`STATUS_METHOD_UNSUPPORTED`). Status List Tokens are read in CWT form
   (`application/statuslist+cwt`, COSE_Sign1) as well as in JWT form, for
   either kind of credential: a host fetches the URL and needs no `Accept`
-  header. 35 fixture cases (326 in all), and an mdoc presentation of an
+  header. 39 fixture cases (330 in all), and an mdoc presentation of an
   independent wallet that is now `accepted`, with its list in both forms.
 
 ### Changed
 
 - A Status List Token is refused (`STATUS_LIST_INVALID`) when it has a
-  not-before time in the future (`nbf`, CWT claim 5) or names an audience,
-  and counts as expired at its expiry time, not one second after.
+  not-before time in the future (`nbf`, CWT claim 5) or names an audience.
+  With the clock skew taken off the verification time, it counts as expired
+  at its expiry time, not one second after.
 - A status list verified with a key that a DID in the token itself encodes
   no longer counts for an issuer registered without an identifier (by
   certificate alone): `STATUS_LIST_SIGNATURE_UNVERIFIED`. Before, such a
   list could state the status of that issuer's credentials.
 - Certificate paths: a signing certificate whose `keyUsage` leaves out
-  `digitalSignature` is refused (`CERTIFICATE_CHAIN_INVALID`), for
-  credentials and status lists alike.
-- A COSE header with more than 64 parameters in a bucket is refused.
+  `digitalSignature` is refused: `CERTIFICATE_CHAIN_INVALID` for a
+  credential, `STATUS_LIST_SIGNATURE_UNVERIFIED` for a status list.
+- A Bitstring status list must be a W3C credential (`vc+jwt`, `jwt_vc_json`
+  or `ldp_vc`); a credential of another format with the same type and claim
+  names is `STATUS_LIST_INVALID`.
+- A COSE header with more than 64 parameters in a bucket is refused, and a
+  CBOR container no longer reserves memory for its declared length.
 - In a build without the `status` feature no status list URL is reported
   as required.
 - OpenID4VP 1.0 with DCQL, verifier side: `start_presentation` creates a

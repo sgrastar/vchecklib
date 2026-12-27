@@ -255,7 +255,7 @@ every binding runs the same fixture manifest as the Rust tests.
 |---|---|
 | Unit tests in the core | Parsers and canonicalizers against edge cases |
 | Specification vectors | Agreement with examples published in RFC 7515, RFC 8037, RFC 9901 and W3C vc-di-eddsa |
-| Fixture manifest (326 cases, 112 of them for `verify` and 106 OpenID4VP responses; 10 trust packs that must not load) | End-to-end behaviour, including the cases that must not come out as `inspected` or `accepted`, plus invariants on every report |
+| Fixture manifest (330 cases, 116 of them for `verify` and 106 OpenID4VP responses; 10 trust packs that must not load) | End-to-end behaviour, including the cases that must not come out as `inspected` or `accepted`, plus invariants on every report |
 | Same manifest from Swift and through the CLI | Bindings agree with Rust |
 | Feature matrix | Each format builds and passes alone |
 | Dependency gate | No forbidden crate enters a shipped graph |

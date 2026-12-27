@@ -4,6 +4,7 @@ Called by generate_fixtures.py, which passes itself as `g` so that both files
 share one set of keys, salts and manifest cases.
 """
 
+import hmac
 import base64
 import gzip
 import json
@@ -573,20 +574,28 @@ def add(g) -> None:
     )
 
     # ---------------- mdoc with a status reference; Status List Tokens in CWT form ----------------
-    def status_cwt(key=g.ISSUER_EC, chain=g.SIGNER_CERT, kid=None, typ="application/statuslist+cwt", tag: int = 18, typ_unprotected: bool = False, **claims) -> bytes:
-        """Token Status List section 5.2: a tagged COSE_Sign1 over a CWT claims set."""
-        header = {1: -7} if typ_unprotected else {1: -7, 16: typ}
-        if chain is not None:
+    def status_cwt(key=g.ISSUER_EC, chain=g.SIGNER_CERT, kid=None, typ="application/statuslist+cwt", mac: bool = False, typ_unprotected: bool = False, chain_unprotected: bool = False, **claims) -> bytes:
+        """Token Status List section 5.2: a tagged COSE_Sign1 over a CWT claims set.
+        `mac`: a COSE_Mac0 with HMAC 256/256 instead (RFC 9052 section 6.2)."""
+        header = {1: 5 if mac else -7}
+        if not typ_unprotected:
+            header[16] = typ
+        if chain is not None and not chain_unprotected and not mac:
             header[33] = chain
         protected = g.cbor(header)
         body = {2: TSL_URL, 6: now - 3600, 4: now + 86400, 65534: 43200, 65533: {"bits": 2, "lst": zlib.compress(statuses, 9)}}
         body.update({int(label): value for label, value in claims.items()})
         payload = g.cbor(body)
-        signature = g.es256_sign(key, g.cbor(["Signature1", protected, b"", payload]))
         unprotected = {4: kid} if kid is not None else {}
         if typ_unprotected:
             unprotected[16] = typ
-        return g.cbor(g.Tag(tag, [protected, unprotected, payload, signature]))
+        if chain_unprotected:
+            unprotected[33] = chain
+        if mac:
+            tag = hmac.new(b"a key the issuer shares with someone", g.cbor(["MAC0", protected, b"", payload]), "sha256").digest()
+            return g.cbor(g.Tag(17, [protected, unprotected, payload, tag]))
+        signature = g.es256_sign(key, g.cbor(["Signature1", protected, b"", payload]))
+        return g.cbor(g.Tag(18, [protected, unprotected, payload, signature]))
 
     def cwt_list(name: str, token: bytes) -> list:
         (root / "status" / name).write_bytes(token)
@@ -662,7 +671,7 @@ def add(g) -> None:
 
     cwt_case("verify-status-cwt-other-signer", "list-1-other-signer.cwt", status_cwt(key=g.OTHER_EC), "STATUS_LIST_SIGNATURE_UNVERIFIED")
     mdoc_case("verify-status-cwt-self-signed-certificate", mdoc_valid, mdoc_status("incomplete", U, "STATUS_LIST_SIGNATURE_UNVERIFIED"), self_signed)
-    cwt_case("verify-status-cwt-mac", "list-1-mac.cwt", status_cwt(tag=17), "STATUS_LIST_SIGNATURE_UNVERIFIED")
+    cwt_case("verify-status-cwt-mac", "list-1-mac.cwt", status_cwt(mac=True), "STATUS_LIST_SIGNATURE_UNVERIFIED")
     tampered_cwt = bytearray(status_cwt())
     tampered_cwt[tampered_cwt.index(zlib.compress(statuses, 9)) + 4] ^= 1
     cwt_case("verify-status-cwt-tampered", "list-1-tampered.cwt", bytes(tampered_cwt), "STATUS_LIST_SIGNATURE_UNVERIFIED")
@@ -677,6 +686,13 @@ def add(g) -> None:
     cwt_case("verify-status-cwt-not-yet-valid", "list-1-not-yet-valid.cwt", status_cwt(**{"5": now + 600}), "STATUS_LIST_INVALID")
     cwt_case("verify-status-cwt-for-an-audience", "list-1-audience.cwt", status_cwt(**{"3": "https://other-verifier.example"}), "STATUS_LIST_INVALID")
     cwt_case("verify-status-cwt-kid-as-text", "list-1-kid-text.cwt", status_cwt(kid="issuer-key-1"), "STATUS_LIST_INVALID")
+    # A certificate outside the protected header is not covered by the signature.
+    cwt_case("verify-status-cwt-certificate-unprotected", "list-1-chain-unprotected.cwt", status_cwt(chain_unprotected=True), "STATUS_LIST_INVALID")
+    # The type as the CoAP Content-Format registered for application/statuslist+cwt.
+    mdoc_case("verify-status-cwt-type-as-content-format", mdoc_valid, mdoc_status("accepted", P, "STATUS_VALID"), cwt_list("list-1-content-format.cwt", status_cwt(typ=279)))
+    cwt_case("verify-status-cwt-other-content-format", "list-1-other-content-format.cwt", status_cwt(typ=61), "STATUS_LIST_INVALID")
+    # A kid that is not text names no registered key; the certificate still answers.
+    mdoc_case("verify-status-cwt-kid-not-text", mdoc_valid, mdoc_status("accepted", P, "STATUS_VALID"), cwt_list("list-1-kid-binary.cwt", status_cwt(kid=b"\xff\x00")))
     # Tag 18 written in two bytes is the same COSE_Sign1.
     long_tag = b"\xd8\x12" + status_cwt()[1:]
     mdoc_case("verify-status-cwt-tag-in-two-bytes", mdoc_valid, mdoc_status("accepted", P, "STATUS_VALID"), cwt_list("list-1-long-tag.cwt", long_tag))

@@ -99,6 +99,11 @@ enum KeyIdentity<'a> {
     Other(&'a [u8]),
 }
 
+/// Most elements a container reserves room for before it has read them: a
+/// declared length is a claim of the input, and nested containers could
+/// otherwise reserve far more than the item limit lets them fill.
+const INITIAL_CAPACITY: usize = 256;
+
 fn malformed(detail: &str) -> Fail {
     Fail::malformed(ReasonCode::MalformedCbor, detail)
 }
@@ -179,7 +184,7 @@ impl<'a> Reader<'a, '_> {
                 if len > (self.input.len() - self.decoder.position()) as u64 {
                     return Err(malformed("array length exceeds the remaining input"));
                 }
-                let mut items = Vec::with_capacity(len as usize);
+                let mut items = Vec::with_capacity((len as usize).min(INITIAL_CAPACITY));
                 for _ in 0..len {
                     items.push(self.node(depth - 1)?);
                 }
@@ -196,8 +201,8 @@ impl<'a> Reader<'a, '_> {
                 if len.saturating_mul(2) > (self.input.len() - self.decoder.position()) as u64 {
                     return Err(malformed("map length exceeds the remaining input"));
                 }
-                let mut entries = Vec::with_capacity(len as usize);
-                let mut seen = HashSet::with_capacity(len as usize);
+                let mut entries = Vec::with_capacity((len as usize).min(INITIAL_CAPACITY));
+                let mut seen = HashSet::with_capacity((len as usize).min(INITIAL_CAPACITY));
                 for _ in 0..len {
                     let key = self.node(depth - 1)?;
                     let identity = match key.value {
